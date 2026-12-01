@@ -460,10 +460,34 @@ async def test_human_feedback_and_thompson_bandit_policy(client: AsyncClient):
         await bandit_router.load_from_db(db)
 
     # Verify AdaptiveRouter selects strong arm cleanly under standard-tier L2 reasoning
-    random.seed(42)
-    decision = await adaptive_router.route("Compare microservices monolith modularity tradeoffs cleanly.")
-    if decision.constraints_applied.get("bandit_policy"):
-        assert decision.constraints_applied["bandit_policy"]["selected_arm"] == "openai/gpt-oss-120b"
+    from app.providers.registry import ModelMetadata
+    from app.providers.registry import registry as provider_registry
+
+    provider_registry.initialize()
+    added_groq_std = False
+    if "openai/gpt-oss-120b" not in provider_registry._models:
+        provider_registry._models["openai/gpt-oss-120b"] = ModelMetadata(
+            model_id="openai/gpt-oss-120b",
+            provider="groq",
+            display_name="Groq LPU GPT-OSS 120B",
+            tier="standard",
+            capabilities=["deep_reasoning", "lpu_accelerated"],
+            context_window=131072,
+            input_cost_per_million=settings.PRICING_GROQ_STANDARD_INPUT,
+            output_cost_per_million=settings.PRICING_GROQ_STANDARD_OUTPUT,
+            availability="available",
+            enabled=True,
+        )
+        added_groq_std = True
+
+    try:
+        random.seed(42)
+        decision = await adaptive_router.route("Compare microservices monolith modularity tradeoffs cleanly.")
+        if decision.constraints_applied.get("bandit_policy"):
+            assert decision.constraints_applied["bandit_policy"]["selected_arm"] == "openai/gpt-oss-120b"
+    finally:
+        if added_groq_std:
+            provider_registry._models.pop("openai/gpt-oss-120b", None)
 
     # Verify /analytics/bandit endpoint returns stats and timeline
     analytics_res = await client.get("/api/v1/analytics/bandit")

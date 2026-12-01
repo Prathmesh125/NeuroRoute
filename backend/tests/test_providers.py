@@ -1,11 +1,11 @@
 """Unit and integration tests for AI Model Providers and Registry."""
 
 import pytest
-from httpx import AsyncClient
 from app.core.config import settings
 from app.providers.base import LLMResponse
 from app.providers.gemini import GeminiProvider
 from app.providers.registry import registry
+from httpx import AsyncClient
 
 
 @pytest.fixture
@@ -122,8 +122,8 @@ async def test_models_api_endpoints(client: AsyncClient):
 
 @pytest.mark.asyncio
 async def test_registry_database_sync():
-    from app.database.session import AsyncSessionLocal
     from app.database.models import ComponentRegistryModel
+    from app.database.session import AsyncSessionLocal
     from sqlalchemy import select
 
     async with AsyncSessionLocal() as session:

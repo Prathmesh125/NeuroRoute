@@ -3,9 +3,10 @@
 import base64
 import io
 import time
-import zipfile
 import xml.etree.ElementTree as ET
-from typing import Any, Dict, List, Optional, Union
+import zipfile
+from typing import Any, Dict, List, Union
+
 import numpy as np
 import pandas as pd
 
@@ -234,14 +235,6 @@ class CSVAnalyzerTool:
                 "success": False,
                 "filename": filename,
                 "error": f"Tabular parse/analysis error: {str(exc)}",
-                "execution_time_ms": latency_ms,
-            }
-        except Exception as exc:
-            latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
-            return {
-                "success": False,
-                "filename": filename,
-                "error": f"CSV parse/analysis error: {str(exc)}",
                 "execution_time_ms": latency_ms,
             }
 

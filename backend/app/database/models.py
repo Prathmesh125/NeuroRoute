@@ -2,8 +2,9 @@
 
 import uuid
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+
 from sqlalchemy import (
+    JSON,
     Boolean,
     Column,
     DateTime,
@@ -13,7 +14,6 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    JSON,
 )
 from sqlalchemy.orm import DeclarativeBase, relationship
 

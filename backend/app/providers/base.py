@@ -1,7 +1,8 @@
 """Abstract Base Class and data containers for AI Model Providers."""
 
 from abc import ABC, abstractmethod
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, Optional
+
 from pydantic import BaseModel, Field
 
 

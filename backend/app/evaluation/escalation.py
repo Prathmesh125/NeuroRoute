@@ -1,8 +1,8 @@
 """Dynamic Escalation Controller synthesizing meaningful alternative computational pathways upon quality failure."""
 
 from typing import Any, Dict, List, Optional
-from app.core.logging import logger
 
+from app.core.logging import logger
 
 TIER_PROMOTIONS = {
     "lightweight": "standard",

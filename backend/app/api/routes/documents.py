@@ -1,9 +1,11 @@
 """API routes for document upload, PDF parsing, chunking, and semantic retrieval."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database.session import get_db
 from app.tools.csv_analyzer import csv_analyzer
 from app.tools.pdf_parser import pdf_parser

@@ -1,8 +1,11 @@
 """API Routes for Global Observability Analytics, Bandit Telemetry, and Semantic Cache."""
 
+from typing import Any, Dict
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database.models import ExecutionModel, ExecutionNodeModel
 from app.database.session import get_db
 from app.routing.bandit_router import bandit_router
@@ -16,7 +19,8 @@ router = APIRouter(prefix="", tags=["Analytics & Semantic Cache"])
     summary="Global Observability Analytics Summary",
     description="Returns cumulative system metrics: total requests, spend in USD, average latency, tokens, quality stats, chronological timeline, tier distribution, and real tool performance.",
 )
-async def get_analytics_summary(db: AsyncSession = Depends(get_db)):
+async def get_analytics_summary(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
+    """Return global KPIs, timeline metrics, pathway efficiency, and cache savings."""
     stmt = select(
         func.count(ExecutionModel.id).label("total_executions"),
         func.coalesce(func.sum(ExecutionModel.total_cost_usd), 0.0).label("total_cost_usd"),
@@ -313,7 +317,8 @@ async def get_analytics_summary(db: AsyncSession = Depends(get_db)):
     summary="Semantic KV-Cache Statistics",
     description="Return semantic cache entry count, cumulative hits, and estimated USD savings.",
 )
-async def get_cache_stats():
+async def get_cache_stats() -> Dict[str, Any]:
+    """Return Semantic KV-Cache hit counters, entry count, and cost savings."""
     return await semantic_cache.get_stats()
 
 
@@ -322,7 +327,8 @@ async def get_cache_stats():
     summary="Clear Semantic KV-Cache",
     description="Invalidate and delete all cached query deduplication entries.",
 )
-async def clear_semantic_cache():
+async def clear_semantic_cache() -> Dict[str, Any]:
+    """Delete all stored semantic cache entries and return removed count."""
     removed = await semantic_cache.clear()
     return {"status": "cleared", "deleted_entries": removed}
 
@@ -332,5 +338,6 @@ async def clear_semantic_cache():
     summary="Online Bandit Learning & Human Feedback Policy Telemetry",
     description="Return feedback approval metrics, Beta posteriors per (context_bucket, model_id), and reward uplift timeline.",
 )
-async def get_bandit_analytics(db: AsyncSession = Depends(get_db)):
+async def get_bandit_analytics(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
+    """Return Contextual Thompson Sampling arm statistics and reward history."""
     return await bandit_router.get_analytics(db)

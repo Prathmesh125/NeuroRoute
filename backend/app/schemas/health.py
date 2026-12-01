@@ -1,6 +1,7 @@
 """Health Check and System Status response schemas."""
 
 from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
 
 

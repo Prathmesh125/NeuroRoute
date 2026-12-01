@@ -32,7 +32,6 @@ class EvidenceSupportEvaluator:
                 "explanation": "Empty answer provided.",
             }
 
-        answer_lower = answer.lower()
         context_passages = [c.get("content", "").lower() for c in retrieved_context]
         combined_context = " ".join(context_passages)
 

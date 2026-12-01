@@ -1,8 +1,8 @@
 """End-to-End integration tests for Dynamic LangGraph Execution Engine."""
 
 import pytest
-from httpx import AsyncClient
 from app.orchestrator.graph_executor import graph_executor
+from httpx import AsyncClient
 
 
 @pytest.mark.asyncio

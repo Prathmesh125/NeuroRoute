@@ -1,14 +1,15 @@
 """API Routes for Benchmark Execution, Dataset Inspection, and Comparative Analytics."""
 
 import uuid
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from app.benchmarking.dataset import BENCHMARK_DATASET, BenchmarkTestCase
+
+from app.benchmarking.dataset import BENCHMARK_DATASET
 from app.benchmarking.evaluator import objective_evaluator, tradeoff_aggregator
 from app.benchmarking.runner import benchmark_runner
 from app.core.logging import logger
@@ -220,7 +221,8 @@ async def run_benchmark(
     summary="Get Most Recent Completed Benchmark Run",
     description="Fetch the latest completed benchmark run with aggregate trade-offs and per-test side-by-side results.",
 )
-async def get_latest_benchmark_run(db: AsyncSession = Depends(get_db)):
+async def get_latest_benchmark_run(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
+    """Return the most recently completed comparative benchmark run."""
     stmt = (
         select(BenchmarkRunModel)
         .options(selectinload(BenchmarkRunModel.results))
@@ -233,7 +235,7 @@ async def get_latest_benchmark_run(db: AsyncSession = Depends(get_db)):
     if not run:
         return {"run": None}
 
-    adaptive_cfg = run.adaptive_configuration or {}
+    adaptive_cfg: Dict[str, Any] = run.adaptive_configuration if isinstance(run.adaptive_configuration, dict) else {}
     tradeoffs = adaptive_cfg.get("trade_offs")
     detailed_comparisons = adaptive_cfg.get("detailed_results")
 

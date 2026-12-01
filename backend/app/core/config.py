@@ -1,6 +1,7 @@
 """Application Configuration driven by environment variables using Pydantic Settings."""
 
 from typing import List
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 

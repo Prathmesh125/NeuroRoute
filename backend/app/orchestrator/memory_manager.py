@@ -1,8 +1,10 @@
 """Multi-Turn Conversation Memory Manager with Automatic Context Compaction."""
 
-from typing import Any, Dict, List, Optional
 import uuid
+from typing import Any, Dict, List, Optional
+
 from sqlalchemy import select
+
 from app.core.logging import logger
 from app.database.models import ConversationSessionModel, ConversationTurnModel, utc_now
 from app.database.session import AsyncSessionLocal

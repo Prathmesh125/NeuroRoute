@@ -1,0 +1,11 @@
+# Default code owner for all files in the repository
+* @Prathmesh125
+
+# Critical CI, security, orchestration, and persistence boundaries
+/.github/ @Prathmesh125
+/backend/app/security/ @Prathmesh125
+/backend/app/evaluation/guardrails.py @Prathmesh125
+/backend/app/orchestrator/ @Prathmesh125
+/backend/app/database/ @Prathmesh125
+/docker-compose.yml @Prathmesh125
+/.gitignore @Prathmesh125

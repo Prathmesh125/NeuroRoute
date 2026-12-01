@@ -2,7 +2,6 @@
 
 import logging
 import sys
-from typing import Any, Dict
 
 
 def setup_logging(debug: bool = True) -> logging.Logger:

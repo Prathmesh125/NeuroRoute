@@ -5,8 +5,7 @@ import math
 import operator
 import re
 import time
-from typing import Any, Dict, Optional
-
+from typing import Any, Dict
 
 # Allowed binary operators
 SAFE_OPERATORS = {

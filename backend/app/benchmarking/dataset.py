@@ -1,6 +1,6 @@
 """Authentic multi-category benchmark test suite for objective comparative evaluation."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 

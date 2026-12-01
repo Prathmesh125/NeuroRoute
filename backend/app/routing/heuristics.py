@@ -3,7 +3,6 @@
 import re
 from typing import Any, Dict, List, Optional
 
-
 # Regex pattern definitions
 MATH_OPERATORS_REGEX = re.compile(r"[\+\-\*\/\^\%\=\<\>\(\)\[\]\{\}\√\±\×\÷]")
 MATH_KEYWORDS_REGEX = re.compile(
@@ -60,9 +59,6 @@ AUDIO_KEYWORDS_REGEX = re.compile(
 
 def calculate_math_density(text: str) -> float:
     """Calculate mathematical expression and numerical density score in [0.0, 1.0]."""
-    words = text.split()
-    total_words = max(1, len(words))
-
     keyword_matches = len(MATH_KEYWORDS_REGEX.findall(text))
     numeric_matches = len(NUMERIC_TOKENS_REGEX.findall(text))
     operator_matches = len(MATH_OPERATORS_REGEX.findall(text))

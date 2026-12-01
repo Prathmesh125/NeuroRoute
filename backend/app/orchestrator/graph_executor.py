@@ -5,11 +5,12 @@ import time
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.logging import logger
 from app.core.runtime_settings import runtime_settings
 from app.database.models import (
-    ExecutionEdgeModel,
     ExecutionModel,
     ExecutionNodeModel,
     RequestModel,
@@ -22,7 +23,6 @@ from app.orchestrator.state import NeuroRouteState
 from app.orchestrator.workflow_builder import compiled_workflow
 from app.routing.semantic_cache import semantic_cache
 from app.security.pii_firewall import pii_firewall
-
 
 NODE_COORDINATES = {
     "intake": {"x": 250, "y": 0},

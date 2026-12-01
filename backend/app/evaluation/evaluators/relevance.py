@@ -1,7 +1,7 @@
 """Relevance Evaluator measuring semantic alignment and intent fulfillment between prompt and response."""
 
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict
 
 
 class RelevanceEvaluator:

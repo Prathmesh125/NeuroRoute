@@ -1,14 +1,20 @@
 """API routes for direct tool execution and inspection."""
 
 from typing import Any, Dict, Optional
+
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
+
+from app.providers.gemini import gemini_provider
 from app.routing.component_registry import component_registry
 from app.tools.calculator import calculator_tool
 from app.tools.csv_analyzer import csv_analyzer
-from app.tools.media_processor import inspect_image_payload, parse_data_uri, transcribe_audio_payload
+from app.tools.media_processor import (
+    inspect_image_payload,
+    parse_data_uri,
+    transcribe_audio_payload,
+)
 from app.tools.python_executor import python_executor
-from app.providers.gemini import gemini_provider
 
 router = APIRouter(prefix="/tools", tags=["Tools"])
 

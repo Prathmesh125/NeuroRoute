@@ -1,18 +1,19 @@
 """Pytest test configuration and async fixtures for NeuroRoute AI backend."""
 
 import os
+
 # Ensure tests run with an isolated SQLite database to avoid cross-loop pool issues
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test_neuroroute.db"
 
-import pytest
 import pytest_asyncio
-from httpx import ASGITransport, AsyncClient
 from app.core.config import settings
+from httpx import ASGITransport, AsyncClient
+
 settings.DATABASE_URL = "sqlite+aiosqlite:///./test_neuroroute.db"
 
 import app.database.session as db_session
 from app.database.session import build_engine, init_db
-from sqlalchemy.ext.asyncio import async_sessionmaker, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 # Re-bind session to test sqlite engine
 test_engine = build_engine(settings.DATABASE_URL)

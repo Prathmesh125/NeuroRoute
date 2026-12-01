@@ -3,6 +3,7 @@
 import base64
 import re
 from typing import Any, Dict, List, Optional, Tuple
+
 from app.core.runtime_settings import runtime_settings
 
 _CRITICAL_CATEGORIES = {"private_key", "db_uri", "api_key"}

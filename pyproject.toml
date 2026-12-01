@@ -1,0 +1,62 @@
+[project]
+name = "neuroroute-ai"
+version = "1.0.0"
+description = "Self-optimizing Adaptive AI Inference Engine orchestrating multi-provider LLMs and deterministic tools via LangGraph."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0,<1.0.0",
+  "uvicorn[standard]>=0.30.6,<1.0.0",
+  "pydantic>=2.9.2,<3.0.0",
+  "pydantic-settings>=2.5.2,<3.0.0",
+  "sqlalchemy[asyncio]>=2.0.35,<3.0.0",
+  "greenlet>=3.1.0,<4.0.0",
+  "aiosqlite>=0.20.0,<1.0.0",
+  "asyncpg>=0.29.0,<1.0.0",
+  "httpx>=0.27.2,<1.0.0",
+  "langgraph>=1.2.22,<2.0.0",
+  "pypdf>=7.1.0,<8.0.0",
+  "pandas>=2.2.0,<4.0.0",
+  "numpy>=1.26.0,<3.0.0",
+  "python-multipart>=0.0.9,<1.0.0",
+  "google-genai>=3.3.0,<4.0.0",
+  "python-dotenv>=1.0.1,<2.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3.3,<10.0.0",
+  "pytest-asyncio>=0.24.0,<2.0.0",
+  "ruff>=0.6.0,<1.0.0",
+  "mypy>=1.11.0,<2.0.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [
+  ".venv",
+  "backend/.venv",
+  "frontend/node_modules",
+  "frontend/.next",
+  "frontend/.next-dev",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B"]
+ignore = ["E501", "B008", "B904", "B905", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/tests/conftest.py" = ["E402"]
+"tests/conftest.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+follow_imports = "silent"
+warn_unused_ignores = true
+exclude = "(^backend/tests/|\\.venv/)"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"

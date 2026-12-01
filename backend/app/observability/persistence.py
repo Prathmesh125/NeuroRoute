@@ -1,9 +1,8 @@
 """Execution Tracing Persistence Layer saving full execution DAGs, metrics, and events to DB."""
 
 import uuid
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any, Dict
+
 from app.core.logging import logger
 from app.database.models import (
     ExecutionEdgeModel,

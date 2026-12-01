@@ -1,15 +1,15 @@
 """Adaptive Router synthesizing dynamic execution pathways based on complexity, capabilities, and constraints."""
 
 from typing import Any, Dict, List, Optional
-from app.core.logging import logger
+
 from app.core.runtime_settings import runtime_settings
 from app.routing.bandit_router import bandit_router, make_context_bucket
 from app.routing.budget_manager import budget_manager
 from app.routing.circuit_breaker import circuit_breaker
-from app.routing.component_registry import component_registry
 from app.routing.complexity_estimator import complexity_estimator
+from app.routing.component_registry import component_registry
 from app.schemas.complexity import ComplexityOutput, TaskType, UserConstraints
-from app.schemas.routing import RouteDecision, RouteRequest
+from app.schemas.routing import RouteDecision
 
 
 class AdaptiveRouter:

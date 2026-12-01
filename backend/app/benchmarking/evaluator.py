@@ -1,9 +1,9 @@
 """Objective Evaluator and Comparative Trade-off Aggregator for Benchmark Suites."""
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
+
 from app.benchmarking.dataset import BenchmarkTestCase
-from app.core.logging import logger
 from app.tools.python_executor import python_executor
 
 
@@ -143,7 +143,7 @@ class ObjectiveEvaluator:
     ) -> Dict[str, Any]:
         """Validates statistical calculations against dataset ground truth."""
         try:
-            expected = float(test_case.ground_truth)
+            float(test_case.ground_truth)
             # Re-use numerical evaluation for quantitative dataset statistics
             res = self._evaluate_numerical(test_case, output_text)
             res["evaluator_type"] = "TABULAR_STATS"

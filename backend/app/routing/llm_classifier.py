@@ -2,12 +2,11 @@
 
 import json
 from typing import Any, Dict, Optional
+
 from app.core.logging import logger
 from app.providers.gemini import GeminiProvider
-from app.schemas.complexity import TaskType
 
-
-CLASSIFIER_SYSTEM_PROMPT = """You are an AI request complexity classifier. 
+CLASSIFIER_SYSTEM_PROMPT = """You are an AI request complexity classifier.
 Analyze the user request and return a JSON object with:
 - "task_type": one of ["factual", "reasoning", "mathematical", "code_analysis", "document_rag", "data_analysis", "high_uncertainty"]
 - "complexity_level": integer 1 (Simple), 2 (Moderate), 3 (Complex), or 4 (Advanced)

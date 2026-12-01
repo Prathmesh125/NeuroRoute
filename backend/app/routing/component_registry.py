@@ -1,13 +1,15 @@
 """Unified Component Registry managing Models and Computational Tools independently."""
 
 from typing import Any, Dict, List, Optional
+
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.config import settings
+
 from app.core.logging import logger
 from app.database.models import ComponentRegistryModel
-from app.providers.registry import ModelMetadata, registry as provider_registry
+from app.providers.registry import ModelMetadata
+from app.providers.registry import registry as provider_registry
 
 
 class ToolMetadata(BaseModel):
@@ -31,11 +33,11 @@ class ToolMetadata(BaseModel):
 class ComponentRegistry:
     """Manages independent computational components: Models, Tools, and Evaluators."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._tools: Dict[str, ToolMetadata] = {}
         self._initialized = False
 
-    def initialize(self):
+    def initialize(self) -> None:
         """Register computational tools."""
         if self._initialized:
             return
@@ -169,7 +171,7 @@ class ComponentRegistry:
     def get_all_tools(self) -> List[ToolMetadata]:
         return self.list_tools()
 
-    def set_component_availability(self, component_id: str, availability: str):
+    def set_component_availability(self, component_id: str, availability: str) -> None:
         """Enable, degrade, or disable a model or tool dynamically."""
         if not self._initialized:
             self.initialize()

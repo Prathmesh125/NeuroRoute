@@ -2,8 +2,8 @@
 
 import math
 import re
-import time
 from typing import Any, Dict, List, Optional
+
 from app.core.config import settings
 from app.core.logging import logger
 
@@ -98,7 +98,6 @@ class DocumentRetrievalEngine:
         min_similarity: float = 0.05,
     ) -> List[Dict[str, Any]]:
         """Perform semantic & lexical similarity search over passages with local deterministic fallback."""
-        start_time = time.perf_counter()
         target_chunks = chunks if chunks is not None else self._indexed_chunks
 
         if not target_chunks or not query or not query.strip():

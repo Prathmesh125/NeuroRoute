@@ -1,9 +1,9 @@
 """Tests for Tier 3 PII / Secret Firewall across intake_node, CSVs, strict blocking, and LLM call isolation."""
 
 import pytest
-from httpx import AsyncClient
 from app.orchestrator.nodes import intake_node
 from app.security.pii_firewall import pii_firewall
+from httpx import AsyncClient
 
 
 def test_pii_firewall_detects_secrets_and_preserves_csv_numbers():

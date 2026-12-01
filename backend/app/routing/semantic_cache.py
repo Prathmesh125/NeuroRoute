@@ -1,13 +1,15 @@
 """Semantic KV-Cache & Exact Query Deduplication (Supabase pgvector + SQLite dual-engine)."""
 
 import asyncio
-from datetime import datetime, timedelta, timezone
 import hashlib
 import math
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Dict, List, Optional
+
 from google.genai import types
 from sqlalchemy import delete, func, select, text
+
 from app.core.config import settings
 from app.core.logging import logger
 from app.core.runtime_settings import runtime_settings

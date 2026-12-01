@@ -5,8 +5,10 @@ import io
 import os
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Union
+
 import pypdf
+
 from app.core.logging import logger
 
 

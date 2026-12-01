@@ -1,7 +1,7 @@
 """Execution Budget and Constraints Manager."""
 
 from typing import Any, Dict, Optional, Tuple
-from app.core.config import settings
+
 from app.core.runtime_settings import runtime_settings
 from app.routing.component_registry import component_registry
 from app.schemas.complexity import BudgetEstimate, UserConstraints

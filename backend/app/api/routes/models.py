@@ -1,9 +1,11 @@
 """API routes for inspecting registered models, capabilities, pricing, and live telemetry."""
 
 from typing import Dict, List
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.logging import logger
 from app.database.models import ExecutionModel, ExecutionNodeModel
 from app.database.session import get_db

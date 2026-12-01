@@ -5,26 +5,23 @@ import re
 import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
-from app.core.config import settings
+
 from app.core.exceptions import ProviderException
 from app.core.logging import logger
 from app.evaluation.confidence import confidence_engine
 from app.evaluation.escalation import escalation_controller
 from app.evaluation.guardrails import guardrails_manager
-from app.evaluation.verification import verifier_component
 from app.observability.tracer import execution_tracer
 from app.orchestrator.state import NeuroRouteState
 from app.providers.gemini import gemini_provider
 from app.providers.groq import groq_provider
 from app.routing.adaptive_router import adaptive_router
 from app.routing.circuit_breaker import circuit_breaker
-from app.routing.component_registry import component_registry
 from app.routing.complexity_estimator import complexity_estimator
 from app.security.pii_firewall import pii_firewall
 from app.tools.calculator import calculator_tool
 from app.tools.csv_analyzer import csv_analyzer
 from app.tools.media_processor import (
-    infer_mime_type,
     inspect_image_payload,
     parse_data_uri,
     transcribe_audio_payload,
@@ -33,8 +30,6 @@ from app.tools.pdf_parser import pdf_parser
 from app.tools.python_executor import python_executor
 from app.tools.retrieval import retrieval_engine
 from app.tools.workspace_kb import workspace_kb
-
-
 
 
 async def intake_node(state: NeuroRouteState) -> Dict[str, Any]:

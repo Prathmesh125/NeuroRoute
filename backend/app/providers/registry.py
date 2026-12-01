@@ -1,9 +1,11 @@
 """Component and Model Registry managing capabilities, pricing, and availability."""
 
 from typing import Dict, List, Optional
+
 from pydantic import BaseModel, Field
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
 from app.core.logging import logger
 from app.database.models import ComponentRegistryModel
@@ -40,12 +42,12 @@ class ModelMetadata(BaseModel):
 class ProviderRegistry:
     """Central registry for all AI model providers and registered models."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._providers: Dict[str, BaseLLMProvider] = {}
         self._models: Dict[str, ModelMetadata] = {}
         self._initialized = False
 
-    def initialize(self):
+    def initialize(self) -> None:
         """Register default models and provider adapters using application settings."""
         if self._initialized:
             return

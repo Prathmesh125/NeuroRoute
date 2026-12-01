@@ -12,71 +12,93 @@
 
 > **Tagline:** Intelligence That Knows How to Think.  
 > **Competition Track:** SNH — AI Track (Problem Statement: SNH-AI-02)  
-> **Status:** Phase 0 Complete · Foundation Verified  
+> **Version:** `1.0.0`
 
 ---
 
 ## 1. Overview
-NeuroRoute AI is an adaptive AI inference orchestration platform that dynamically compiles and executes the optimal computational pathway for every incoming AI request. Rather than treating all queries identically with a single static model, NeuroRoute evaluates task complexity, tool requirements, and budget constraints to synthesize an execution Directed Acyclic Graph (DAG) executed via LangGraph.
+
+NeuroRoute AI is an adaptive AI inference orchestration platform that dynamically compiles and executes the optimal computational pathway for every incoming AI request. Rather than treating all queries identically with a single static model, NeuroRoute evaluates task complexity, tool requirements, and budget/SLA constraints to synthesize a LangGraph execution DAG—combining Google Gemini, Groq LPU, deterministic tools, hybrid RAG, 6-signal verification, Semantic KV-Caching, Contextual Thompson Sampling, and a PII/Secret Firewall.
 
 ---
 
 ## 2. Technology Stack
 
-- **Frontend:** Next.js 15+ (App Router), React 19, TypeScript, Tailwind CSS, `@xyflow/react`, Recharts, Lucide React, TanStack Query.
-- **Backend:** Python 3.12+, FastAPI, Pydantic v2, SQLAlchemy 2.0 (async), LangGraph.
-- **Primary AI Provider:** Google Gemini API (Flash-Lite, Flash, Pro/Advanced).
-- **Database:** Dual SQLite (`aiosqlite`) local engine & Supabase PostgreSQL (`asyncpg` + `pgvector`).
-- **Containerization:** Docker & Docker Compose.
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, `@xyflow/react`, Recharts, Lucide React, TanStack Query.
+- **Backend:** Python 3.12+ (`.python-version` = `3.12`), FastAPI, Pydantic v2, SQLAlchemy 2.0 (async), LangGraph.
+- **AI Providers:** Google Gemini (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.6-flash`) + Groq LPU (`openai/gpt-oss-20b`, `openai/gpt-oss-120b`).
+- **Database:** Dual SQLite (`aiosqlite`) local engine & PostgreSQL / Supabase (`asyncpg` + `pgvector`).
+- **Containerization & CI:** Docker, Docker Compose, GitHub Actions CI.
 
 ---
 
-## 3. Quickstart & Local Development
+## 3. Clean-Checkout Setup, Verification & Run Commands
 
 ### Prerequisites
-- Node.js `v20+` & npm
-- Python `3.12+`
+- Python `3.12+` (`.python-version` = `3.12`)
+- Node.js `20+` (`.nvmrc` = `22` LTS) & `npm`
 
-### 3.1 Backend Setup
+### 3.1 Clean Install & Environment Configuration
 ```bash
-# 1. Navigate to backend
+# 1. Configure environment variables
+cp .env.example .env
+
+# 2. Backend virtual environment & dependencies
+python3 -m venv backend/.venv
+source backend/.venv/bin/activate  # on Windows: backend\.venv\Scripts\activate
+pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+
+# 3. Frontend dependencies
+cd frontend
+npm ci
+cd ..
+```
+
+### 3.2 Run Locally
+```bash
+# Terminal 1 — Start FastAPI backend (http://localhost:8000, Swagger at /docs)
 cd backend
-
-# 2. Activate virtual environment
-source .venv/bin/activate  # on Windows: .venv\Scripts\activate
-
-# 3. Start FastAPI server
+source .venv/bin/activate
 uvicorn app.main:app --reload --port 8000
 
-# 4. Run automated tests
-pytest tests/ -v
-```
-Backend will be live at `http://localhost:8000` (Docs at `http://localhost:8000/docs`).
-
-### 3.2 Frontend Setup
-```bash
-# 1. Navigate to frontend
+# Terminal 2 — Start Next.js frontend (http://localhost:3000)
 cd frontend
-
-# 2. Run Next.js development server
 npm run dev
 ```
-Frontend will be live at `http://localhost:3000`.
 
-### 3.3 Docker Compose Setup
+### 3.3 Verification (Lint, Typecheck, Tests & Production Build)
 ```bash
-docker-compose up --build
+# Backend verification
+ruff check --config pyproject.toml backend/app backend/tests
+mypy --config-file pyproject.toml backend/app
+cd backend && pytest tests/ -v && cd ..
+
+# Frontend verification
+cd frontend
+npm run lint
+npx tsc --noEmit
+npm test
+npm run build
+```
+
+### 3.4 Docker Compose Setup
+```bash
+docker compose up --build
 ```
 
 ---
 
-## 4. Acceptance Criteria Checklist (Phase 0)
-- [x] Backend FastAPI application starts and handles requests on port 8000.
-- [x] Dual-mode database layer initializes tables in `neuroroute.db` automatically.
-- [x] Health endpoint `GET /api/v1/health` responds `200 OK`.
-- [x] Next.js 15 App Router frontend builds and runs on port 3000.
-- [x] Frontend successfully pings and displays backend status in real-time.
-- [x] Pytest test suite passes with 100% success rate.
-- [x] Docker and Docker Compose configurations validated.
+## 4. Documentation & Repository Map
 
-# NeuroRoute
+- **Architecture & API:**
+  - [Architecture Overview](docs/architecture/ARCHITECTURE.md)
+  - [API Specification](docs/architecture/API_SPECIFICATION.md)
+  - [Data Model Reference](docs/architecture/DATA_MODEL.md)
+  - [Architecture Decision Records (ADRs)](docs/adr/README.md)
+- **Deployment & Examples:**
+  - [Free-Tier Deployment Guide](docs/deployment/DEPLOYMENT_GUIDE.md)
+  - [Runnable API & SDK Examples](examples/README.md)
+- **Governance & Community:**
+  - [Contributing Guide](CONTRIBUTING.md)
+  - [Security Policy](SECURITY.md)
+  - [Changelog](CHANGELOG.md)

@@ -1,7 +1,7 @@
 """Complexity Estimation Engine synthesizing deterministic heuristics and LLM fallback."""
 
 from typing import Any, Dict, List, Optional
-from app.core.logging import logger
+
 from app.routing.heuristics import analyze_heuristics
 from app.routing.llm_classifier import LLMClassifier
 from app.schemas.complexity import BudgetEstimate, ComplexityOutput, TaskType

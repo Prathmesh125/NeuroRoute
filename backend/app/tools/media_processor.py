@@ -4,8 +4,10 @@ import base64
 import struct
 import time
 from typing import Any, Dict, Optional, Tuple
+
 import httpx
 from google.genai import types
+
 from app.core.config import settings
 from app.core.logging import logger
 

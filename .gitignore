@@ -11,25 +11,19 @@
 !.env.example
 !**/.env.example
 
-# 2. Planning, Implementation Specs & Internal Documentation
-# (Kept safely on local machine, excluded from GitHub repository)
-ARCHITECTURE.md
-DECISIONS.md
-DEVELOPMENT_PROGRESS.md
-IMPLEMENTATION_PLAN.md
-docs/
+# 2. Internal Planning & Scratch Documentation (Exclude private notes; keep public docs/ tracked)
+docs/planning/
 *_plan.md
 **/*_plan.md
 *_report.md
 **/*_report.md
-*_guide.md
-**/*_guide.md
 *plan*.md
 **/*plan*.md
 *report*.md
 **/*report*.md
-*guide*.md
-**/*guide*.md
+*_guide.md
+**/*_guide.md
+!docs/deployment/DEPLOYMENT_GUIDE.md
 
 # 3. Database & Storage Files
 *.db

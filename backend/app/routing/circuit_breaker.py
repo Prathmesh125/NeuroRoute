@@ -1,9 +1,9 @@
 """Proactive Model Quota, Latency, and Error Circuit Breaker Registry."""
 
-from collections import deque
-from datetime import datetime, timezone
 import math
 import time
+from collections import deque
+from datetime import datetime, timezone
 from typing import Any, Deque, Dict, Optional
 
 

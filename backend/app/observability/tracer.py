@@ -2,9 +2,9 @@
 
 import asyncio
 import json
-import time
 from datetime import datetime, timezone
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from typing import Any, AsyncGenerator, Dict, List
+
 from app.core.logging import logger
 
 

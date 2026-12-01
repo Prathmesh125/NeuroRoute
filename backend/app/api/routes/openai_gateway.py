@@ -4,10 +4,12 @@ import asyncio
 import json
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Tuple
+
 from fastapi import APIRouter, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
+
 from app.core.config import settings
 from app.observability.tracer import execution_tracer
 from app.orchestrator.graph_executor import graph_executor
@@ -17,6 +19,8 @@ router = APIRouter(tags=["OpenAI-Compatible Gateway"])
 
 
 class OpenAIChatCompletionRequest(BaseModel):
+    """OpenAI-compatible /v1/chat/completions request schema."""
+
     model: str = Field(default="neuroroute-auto", description="Virtual alias (neuroroute-auto/fast/google/groq) or model ID")
     messages: List[Dict[str, Any]] = Field(..., min_length=1, description="OpenAI chat messages array")
     temperature: Optional[float] = Field(default=0.7, ge=0.0, le=2.0)
@@ -135,7 +139,7 @@ def _map_model_alias_to_constraints(model_alias: str) -> Dict[str, Any]:
     return constraints
 
 
-def _build_gateway_headers(state: Dict[str, Any], fallback_model: str) -> Dict[str, str]:
+def _build_gateway_headers(state: Mapping[str, Any], fallback_model: str) -> Dict[str, str]:
     """Build X-NeuroRoute-* telemetry headers for gateway responses."""
     model_meta = state.get("component_outputs", {}).get("model", {})
     actual_model = model_meta.get("model_name") or (

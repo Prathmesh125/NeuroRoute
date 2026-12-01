@@ -1,7 +1,8 @@
 """Dual-Pipeline Benchmark Runner comparing Fixed Baseline against Adaptive NeuroRoute."""
 
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict
+
 from app.benchmarking.dataset import BenchmarkTestCase
 from app.core.logging import logger
 from app.orchestrator.graph_executor import graph_executor

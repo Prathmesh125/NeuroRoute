@@ -1,9 +1,23 @@
 """NeuroRoute AI — Adaptive AI Inference Engine API Entrypoint."""
 
 from contextlib import asynccontextmanager
+from typing import Any, AsyncIterator, Dict
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes import analytics, benchmarks, documents, executions, health, models, openai_gateway, requests, routing, tools
+
+from app.api.routes import (
+    analytics,
+    benchmarks,
+    documents,
+    executions,
+    health,
+    models,
+    openai_gateway,
+    requests,
+    routing,
+    tools,
+)
 from app.core.config import settings
 from app.core.logging import logger
 from app.core.runtime_settings import runtime_settings
@@ -13,7 +27,7 @@ from app.routing.component_registry import component_registry
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan manager: sets up DB tables on start and closes pools on shutdown."""
     logger.info("Starting up NeuroRoute AI Engine...")
     try:
@@ -67,7 +81,8 @@ app.include_router(openai_gateway.router, prefix=settings.API_V1_PREFIX)
 
 
 @app.get("/", tags=["Root"])
-async def root():
+async def root() -> Dict[str, Any]:
+    """Return API banner, version, and primary discovery URLs."""
     return {
         "app": settings.APP_NAME,
         "tagline": "Intelligence That Knows How to Think.",

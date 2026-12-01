@@ -1,9 +1,8 @@
 """Tests for Execution Observability, 15 PRD Tracing Fields, SSE Streaming, and Analytics."""
 
-import asyncio
 import pytest
-from httpx import AsyncClient
 from app.observability.tracer import execution_tracer
+from httpx import AsyncClient
 
 
 @pytest.mark.asyncio

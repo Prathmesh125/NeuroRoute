@@ -1,16 +1,18 @@
 """API routes for Complexity Estimation, Adaptive Routing, and Tool Registry."""
 
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database.models import ExecutionNodeModel
 from app.database.session import get_db
 from app.routing.adaptive_router import adaptive_router
-from app.routing.component_registry import ToolMetadata, component_registry
 from app.routing.complexity_estimator import complexity_estimator
-from app.schemas.complexity import ComplexityOutput, UserConstraints
+from app.routing.component_registry import ToolMetadata, component_registry
+from app.schemas.complexity import ComplexityOutput
 from app.schemas.routing import RouteDecision, RouteRequest
 
 router = APIRouter(tags=["Complexity & Routing"])

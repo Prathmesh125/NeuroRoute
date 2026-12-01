@@ -1,14 +1,15 @@
 """Automated tests for Vision & Audio Multimodal Routing Pipeline."""
 
 import base64
+
 import pytest
-from httpx import AsyncClient
 from app.orchestrator.graph_executor import graph_executor
 from app.routing.adaptive_router import adaptive_router
 from app.routing.complexity_estimator import complexity_estimator
 from app.routing.heuristics import calculate_audio_intent, calculate_vision_intent
 from app.schemas.complexity import TaskType, UserConstraints
 from app.tools.media_processor import MAX_MEDIA_BYTES, inspect_image_payload, parse_data_uri
+from httpx import AsyncClient
 
 # Valid 1x1 transparent PNG data URI
 TINY_PNG_B64 = (

@@ -2,10 +2,12 @@
 
 import time
 from datetime import datetime, timezone
-from typing import Dict, List, Optional
+from typing import List, Optional
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
 from app.core.runtime_settings import (
     GovernanceSettings,

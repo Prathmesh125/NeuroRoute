@@ -5,13 +5,12 @@ budget constraints, and availability fallbacks.
 """
 
 import pytest
-from httpx import AsyncClient
 from app.core.config import settings
 from app.routing.adaptive_router import adaptive_router
 from app.routing.component_registry import component_registry
-from app.routing.complexity_estimator import complexity_estimator
-from app.schemas.complexity import TaskType, UserConstraints
+from app.schemas.complexity import UserConstraints
 from app.schemas.routing import RouteDecision
+from httpx import AsyncClient
 
 
 # ------------------------------------------------------------------------------
@@ -371,6 +370,7 @@ async def test_semantic_kv_cache_exact_and_vector_deduplication(client: AsyncCli
 async def test_human_feedback_and_thompson_bandit_policy(client: AsyncClient):
     """Verify 👍/👎 feedback updates Beta posteriors, BanditRouter favors winner, and /analytics/bandit works."""
     import random
+
     from app.database.session import AsyncSessionLocal
     from app.orchestrator.graph_executor import graph_executor
     from app.routing.bandit_router import bandit_router, compute_reward

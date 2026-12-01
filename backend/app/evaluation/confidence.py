@@ -2,6 +2,7 @@
 
 import time
 from typing import Any, Dict, List, Optional
+
 from app.evaluation.evaluators import (
     completeness_evaluator,
     consistency_evaluator,
@@ -10,7 +11,6 @@ from app.evaluation.evaluators import (
     relevance_evaluator,
     tool_validity_evaluator,
 )
-
 
 # Task-calibrated weights ensuring domain-specific evaluation precision
 TASK_WEIGHT_MATRICES = {

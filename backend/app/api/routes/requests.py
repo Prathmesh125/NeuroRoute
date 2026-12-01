@@ -3,11 +3,13 @@
 import asyncio
 import json
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Mapping, Optional
+
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.database.session import get_db
 from app.observability.tracer import execution_tracer
 from app.orchestrator.graph_executor import graph_executor
@@ -16,6 +18,8 @@ router = APIRouter(prefix="", tags=["Inference & Requests"])
 
 
 class CreateInferenceRequest(BaseModel):
+    """Payload schema for submitting a synchronous or streamed inference request."""
+
     prompt: str = Field(..., description="User prompt or instructions")
     attachments: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
     constraints: Optional[Dict[str, Any]] = None
@@ -24,6 +28,8 @@ class CreateInferenceRequest(BaseModel):
 
 
 class ExecutionResponse(BaseModel):
+    """Structured inference response including DAG topology and telemetry."""
+
     request_id: str
     execution_id: str
     status: str
@@ -54,7 +60,7 @@ class ExecutionResponse(BaseModel):
     redaction_telemetry: Optional[Dict[str, Any]] = None
 
 
-def _build_execution_response(state: Dict[str, Any]) -> ExecutionResponse:
+def _build_execution_response(state: Mapping[str, Any]) -> ExecutionResponse:
     """Convert raw orchestrator state dictionary into a typed ExecutionResponse."""
     tokens = state.get("token_usage", {})
     total_tokens = tokens.get("total_tokens", 0)

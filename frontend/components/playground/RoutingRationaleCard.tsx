@@ -1,0 +1,52 @@
+"use client";
+
+import React from "react";
+import { AlertCircle, CheckCircle2, Info } from "lucide-react";
+import type { ExecutionResponse } from "@/lib/api";
+import type { RoutingRationale } from "./routingUtils";
+
+interface RoutingRationaleCardProps {
+  result: ExecutionResponse | null;
+  rationale: RoutingRationale;
+}
+
+export function RoutingRationaleCard({ result, rationale }: RoutingRationaleCardProps) {
+  return (
+    <div className="rounded-2xl bg-[#101115] border border-[#21232c] p-4 space-y-3">
+      <div className="flex items-center gap-2">
+        <Info className="w-4 h-4 text-[#ff7a00]" />
+        <span className="text-xs font-bold text-white uppercase tracking-wider">
+          Routing Rationale: Why Selected vs Bypassed
+        </span>
+      </div>
+
+      {result?.fallback_triggered && (
+        <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex items-start gap-2">
+          <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+          <span>
+            <strong className="text-amber-300">Failover Active:</strong> Target{" "}
+            <code className="font-mono">{result.intended_model}</code> stepped down ({result.fallback_reason}).
+          </span>
+        </div>
+      )}
+
+      <div className="p-3 rounded-xl bg-[#16171f] border border-[#ff7a00]/30 text-xs leading-relaxed text-[#f4f5f8]">
+        <div className="font-bold text-[#ff9900] mb-1 flex items-center gap-1.5">
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+          <span>Why this option was chosen:</span>
+        </div>
+        <p className="text-[#d8dbe2]">{rationale.whyChosen}</p>
+      </div>
+
+      <div className="p-3 rounded-xl bg-[#121317] border border-[#262832] text-xs leading-relaxed space-y-1.5">
+        <div className="font-bold text-[#8b909a] mb-1">Why others were bypassed:</div>
+        {rationale.whyNotOthers.map((item, i) => (
+          <div key={i} className="flex items-start gap-2 text-[#9da3af] text-[11.5px]">
+            <span className="text-[#555a64] mt-0.5">•</span>
+            <span>{item}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -29,7 +29,7 @@ class Settings(BaseSettings):
 
     # Database Settings (Dual-mode: SQLite local / PostgreSQL Supabase)
     DATABASE_URL: str = Field(
-        default="sqlite+aiosqlite:///./neuroroute.db",
+        default="sqlite+aiosqlite:///./data/neuroroute.db",
         description="Database connection string (sqlite+aiosqlite or postgresql+asyncpg)",
     )
 

@@ -3,7 +3,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.routes import benchmarks, documents, executions, health, models, openai_gateway, routing, tools
+from app.api.routes import analytics, benchmarks, documents, executions, health, models, openai_gateway, requests, routing, tools
 from app.core.config import settings
 from app.core.logging import logger
 from app.core.runtime_settings import runtime_settings
@@ -58,7 +58,9 @@ app.include_router(models.router, prefix=settings.API_V1_PREFIX)
 app.include_router(routing.router, prefix=settings.API_V1_PREFIX)
 app.include_router(tools.router, prefix=settings.API_V1_PREFIX)
 app.include_router(documents.router, prefix=settings.API_V1_PREFIX)
+app.include_router(requests.router, prefix=settings.API_V1_PREFIX)
 app.include_router(executions.router, prefix=settings.API_V1_PREFIX)
+app.include_router(analytics.router, prefix=settings.API_V1_PREFIX)
 app.include_router(benchmarks.router, prefix=settings.API_V1_PREFIX)
 app.include_router(openai_gateway.router, prefix="/v1")
 app.include_router(openai_gateway.router, prefix=settings.API_V1_PREFIX)

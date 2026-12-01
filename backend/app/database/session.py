@@ -1,5 +1,6 @@
 """Async SQLAlchemy database session management with dual SQLite / PostgreSQL compatibility."""
 
+import os
 from typing import AsyncGenerator
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
@@ -16,6 +17,11 @@ from app.database.models import Base
 def build_engine(database_url: str) -> AsyncEngine:
     connect_args = {}
     if database_url.startswith("sqlite"):
+        if ":///" in database_url and ":memory:" not in database_url:
+            db_path = database_url.split(":///", 1)[1].split("?", 1)[0]
+            db_dir = os.path.dirname(db_path)
+            if db_dir:
+                os.makedirs(db_dir, exist_ok=True)
         connect_args["check_same_thread"] = False
         return create_async_engine(
             database_url,

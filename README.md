@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="namelogo.png" alt="NeuroRoute AI" width="500" />
+  <img src="frontend/public/namelogo.png" alt="NeuroRoute AI" width="500" />
 </p>
 
 <p align="center">

@@ -1,0 +1,48 @@
+"use client";
+
+import React, { useState } from "react";
+import { Sidebar } from "./Sidebar";
+import { Header } from "./Header";
+import { PlaygroundProvider } from "@/context/PlaygroundContext";
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <PlaygroundProvider>
+      <div className="min-h-screen bg-[#0b0c0e] text-[#f4f5f8] flex overflow-x-hidden antialiased">
+      {/* Desktop Fixed Sidebar */}
+      <div className="hidden lg:block w-64 flex-shrink-0">
+        <Sidebar />
+      </div>
+
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/75 z-40 backdrop-blur-sm transition-opacity"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Mobile Drawer Sidebar */}
+      <div
+        className={`lg:hidden fixed inset-y-0 left-0 w-64 z-50 transform transition-transform duration-300 ease-in-out ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <Sidebar onClose={() => setMobileMenuOpen(false)} />
+      </div>
+
+      {/* Main Body Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <Header onMenuClick={() => setMobileMenuOpen(true)} />
+        <main className="flex-1 p-6 lg:p-8 bg-[#0b0c0e] overflow-y-auto">
+          <div className="max-w-7xl mx-auto space-y-8">
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+    </PlaygroundProvider>
+  );
+}

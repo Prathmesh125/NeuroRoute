@@ -1,0 +1,58 @@
+version: "3.8"
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: neuroroute-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - DATABASE_URL=sqlite+aiosqlite:///./neuroroute.db
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_MODEL_LIGHT=${GEMINI_MODEL_LIGHT:-gemini-2.5-flash-lite}
+      - GEMINI_MODEL_STANDARD=${GEMINI_MODEL_STANDARD:-gemini-2.5-flash}
+      - GEMINI_MODEL_ADVANCED=${GEMINI_MODEL_ADVANCED:-gemini-2.5-pro}
+    volumes:
+      - ./backend/data:/app/data
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: neuroroute-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Optional Postgres with pgvector for local production emulation
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: neuroroute-postgres
+    profiles: ["with-postgres"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-neuroroute}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-neuroroute_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-neuroroute_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+

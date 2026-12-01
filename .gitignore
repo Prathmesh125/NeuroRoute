@@ -1,0 +1,97 @@
+# ==============================================================================
+# NeuroRoute AI — Git Ignore Policy (Strict Security & Privacy)
+# ==============================================================================
+
+# 1. Environment & Secret Keys (CRITICAL: Never commit to version control)
+.env
+.env.*
+*.env
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# 2. Planning, Implementation Specs & Internal Documentation
+# (Kept safely on local machine, excluded from GitHub repository)
+ARCHITECTURE.md
+DECISIONS.md
+DEVELOPMENT_PROGRESS.md
+IMPLEMENTATION_PLAN.md
+docs/
+*_plan.md
+**/*_plan.md
+*_report.md
+**/*_report.md
+*_guide.md
+**/*_guide.md
+*plan*.md
+**/*plan*.md
+*report*.md
+**/*report*.md
+*guide*.md
+**/*guide*.md
+
+# 3. Database & Storage Files
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sql
+neuroroute.db
+test_neuroroute.db
+
+# 4. Logs, Traces & Test Caches
+*.log
+logs/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# 5. Python & Virtual Environments
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+
+# 6. Node.js & Next.js Build Artifacts
+node_modules/
+**/node_modules/
+.next/
+.next-dev/
+frontend/.next/
+frontend/.next-dev/
+frontend/out/
+frontend/build/
+.npm
+*.tsbuildinfo
+next-env.d.ts
+
+# 7. OS & IDE System Files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.gemini/
+brain/
+scratch/

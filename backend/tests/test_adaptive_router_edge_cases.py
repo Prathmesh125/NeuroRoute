@@ -1,6 +1,7 @@
 """Unit tests for AdaptiveRouter constraints, consensus mode, and breaker-aware fallback."""
 
 import pytest
+
 from app.routing.adaptive_router import adaptive_router
 from app.routing.circuit_breaker import circuit_breaker
 from app.schemas.complexity import UserConstraints

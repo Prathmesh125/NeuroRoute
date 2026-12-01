@@ -1,10 +1,11 @@
 """Tests for Benchmark Dataset, Objective Evaluator, Pipeline Runner, and API Endpoints."""
 
 import pytest
+from httpx import AsyncClient
+
 from app.benchmarking.dataset import BENCHMARK_DATASET, BenchmarkTestCase
 from app.benchmarking.evaluator import objective_evaluator, tradeoff_aggregator
 from app.benchmarking.runner import benchmark_runner
-from httpx import AsyncClient
 
 
 def test_benchmark_dataset_integrity():

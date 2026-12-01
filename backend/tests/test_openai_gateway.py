@@ -1,9 +1,10 @@
 """Tests for the OpenAI-compatible /v1/models and /v1/chat/completions gateway."""
 
 import pytest
+from httpx import AsyncClient
+
 from app.core.config import settings
 from app.orchestrator.graph_executor import graph_executor
-from httpx import AsyncClient
 
 
 @pytest.mark.asyncio

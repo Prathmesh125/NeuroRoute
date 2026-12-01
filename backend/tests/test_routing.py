@@ -5,12 +5,13 @@ budget constraints, and availability fallbacks.
 """
 
 import pytest
+from httpx import AsyncClient
+
 from app.core.config import settings
 from app.routing.adaptive_router import adaptive_router
 from app.routing.component_registry import component_registry
 from app.schemas.complexity import UserConstraints
 from app.schemas.routing import RouteDecision
-from httpx import AsyncClient
 
 
 # ------------------------------------------------------------------------------
@@ -414,8 +415,9 @@ async def test_human_feedback_and_thompson_bandit_policy(client: AsyncClient):
 
     # Add one more negative observation on gemini-3.5-flash & positive on openai/gpt-oss-120b in L2:reasoning
     async with AsyncSessionLocal() as db:
-        from app.database.models import BanditArmStatModel
         from sqlalchemy import select
+
+        from app.database.models import BanditArmStatModel
         res = await db.execute(
             select(BanditArmStatModel).where(
                 BanditArmStatModel.context_bucket == "L2:reasoning",

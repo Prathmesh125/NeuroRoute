@@ -6,14 +6,16 @@ import os
 os.environ["DATABASE_URL"] = "sqlite+aiosqlite:///./test_neuroroute.db"
 
 import pytest_asyncio
-from app.core.config import settings
 from httpx import ASGITransport, AsyncClient
+
+from app.core.config import settings
 
 settings.DATABASE_URL = "sqlite+aiosqlite:///./test_neuroroute.db"
 
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
 import app.database.session as db_session
 from app.database.session import build_engine, init_db
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 # Re-bind session to test sqlite engine
 test_engine = build_engine(settings.DATABASE_URL)

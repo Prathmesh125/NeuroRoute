@@ -1,6 +1,7 @@
 """Unit and integration tests for Groq LPU Provider Adapter."""
 
 import pytest
+
 from app.core.config import settings
 from app.providers.base import LLMResponse
 from app.providers.groq import GroqProvider

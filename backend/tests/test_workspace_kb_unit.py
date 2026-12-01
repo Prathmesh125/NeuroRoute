@@ -1,8 +1,9 @@
 """Unit tests for WorkspaceKBService cosine helpers, validation, and lifecycle."""
 
 import pytest
-from app.tools.workspace_kb import _cosine_similarity, workspace_kb
 from httpx import AsyncClient
+
+from app.tools.workspace_kb import _cosine_similarity, workspace_kb
 
 
 def test_cosine_similarity_edge_cases() -> None:

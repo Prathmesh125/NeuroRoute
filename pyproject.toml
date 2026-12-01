@@ -46,6 +46,9 @@ extend-exclude = [
 select = ["E", "F", "I", "W", "B"]
 ignore = ["E501", "B008", "B904", "B905", "E741"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
 [tool.ruff.lint.per-file-ignores]
 "backend/tests/conftest.py" = ["E402"]
 "tests/conftest.py" = ["E402"]

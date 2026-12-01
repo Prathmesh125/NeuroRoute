@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
+
 from app.routing.llm_classifier import LLMClassifier
 
 

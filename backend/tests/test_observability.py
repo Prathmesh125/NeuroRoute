@@ -229,8 +229,14 @@ async def test_streaming_endpoint_sse_and_final_payload(client):
 
 
 @pytest.mark.asyncio
-async def test_openai_compatible_gateway_json_and_streaming(client):
+async def test_openai_compatible_gateway_json_and_streaming(
+    client: AsyncClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Verify /v1/models and /v1/chat/completions support OpenAI format, streaming chunks, and X-NeuroRoute headers."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "NEUROROUTE_GATEWAY_KEY", "")
     m_resp = await client.get("/v1/models")
     assert m_resp.status_code == 200
     m_ids = [m["id"] for m in m_resp.json()["data"]]

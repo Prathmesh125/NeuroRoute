@@ -3,6 +3,25 @@
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import DEFAULT_CORS_ORIGINS, Settings
+
+
+@pytest.mark.parametrize(
+    ("raw_val", "expected"),
+    [
+        ("", DEFAULT_CORS_ORIGINS),
+        ("https://neuroroute.vercel.app/", ["https://neuroroute.vercel.app"]),
+        ("https://a.vercel.app/, http://localhost:3000/", ["https://a.vercel.app", "http://localhost:3000"]),
+        ('["https://b.vercel.app","http://localhost:3000"]', ["https://b.vercel.app", "http://localhost:3000"]),
+        ("['https://c.vercel.app']", ["https://c.vercel.app"]),
+    ],
+)
+def test_cors_origins_parses_all_env_formats(raw_val: str, expected: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify Settings accepts blank, single-URL, CSV, JSON, and single-quoted CORS_ORIGINS."""
+    monkeypatch.setenv("CORS_ORIGINS", raw_val)
+    cfg = Settings()
+    assert cfg.CORS_ORIGINS == expected
+
 
 @pytest.mark.asyncio
 async def test_system_settings_get_put_validation_and_reset(client: AsyncClient) -> None:

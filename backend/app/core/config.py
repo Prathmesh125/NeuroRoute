@@ -1,9 +1,16 @@
 """Application Configuration driven by environment variables using Pydantic Settings."""
 
-from typing import List
+import json
+from typing import Annotated, Any, List
 
-from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:8000",
+]
 
 
 class Settings(BaseSettings):
@@ -21,12 +28,34 @@ class Settings(BaseSettings):
     API_V1_PREFIX: str = "/api/v1"
     SECRET_KEY: str = "neuroroute-insecure-dev-secret-key-change-in-production-32c"
 
-    # CORS Configuration
-    CORS_ORIGINS: List[str] = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8000",
-    ]
+    # CORS Configuration (accepts JSON array, comma-separated string, or single URL)
+    CORS_ORIGINS: Annotated[List[str], NoDecode] = list(DEFAULT_CORS_ORIGINS)
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def _parse_cors_origins(cls, value: Any) -> List[str]:
+        if isinstance(value, list):
+            cleaned = [str(v).strip().rstrip("/") for v in value if str(v).strip()]
+            return cleaned or list(DEFAULT_CORS_ORIGINS)
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return list(DEFAULT_CORS_ORIGINS)
+            if raw.startswith("["):
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, list):
+                        cleaned = [str(v).strip().rstrip("/") for v in parsed if str(v).strip()]
+                        return cleaned or list(DEFAULT_CORS_ORIGINS)
+                except Exception:
+                    raw = raw.strip("[]")
+            cleaned = [
+                part.strip().strip("\"'").rstrip("/")
+                for part in raw.split(",")
+                if part.strip().strip("\"'")
+            ]
+            return cleaned or list(DEFAULT_CORS_ORIGINS)
+        return list(DEFAULT_CORS_ORIGINS)
 
     # Database Settings (Dual-mode: SQLite local / PostgreSQL Supabase)
     DATABASE_URL: str = Field(

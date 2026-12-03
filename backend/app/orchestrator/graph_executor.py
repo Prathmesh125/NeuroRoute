@@ -125,6 +125,8 @@ class GraphExecutor:
             "consensus_result": None,
             "started_at_wall": start_wall_time,
             "redaction_telemetry": fw_telemetry,
+            "persisted": True,
+            "persistence_error": None,
         }
 
         # 1. Record Execution Started (with redacted prompt only)
@@ -173,13 +175,15 @@ class GraphExecutor:
                     "redacted_count": fw_telemetry.get("redacted_count", 0),
                 },
             )
-            await persist_execution_trace(
+            persisted, persistence_err = await persist_execution_trace(
                 request_id=request_id,
                 execution_id=execution_id,
                 prompt=clean_prompt,
                 final_state=final_state,
                 react_flow=react_flow_graph,
             )
+            final_state["persisted"] = persisted
+            final_state["persistence_error"] = persistence_err
             return final_state
 
         # 1b. Two-Stage Semantic KV-Cache Lookup (Exact Hash <2ms + pgvector Cosine >= 0.96)
@@ -299,13 +303,18 @@ class GraphExecutor:
 
         # 5. Persist Trace, Session Memory, and Write-Back to Semantic KV-Cache (using redacted prompt only)
         try:
-            await persist_execution_trace(
+            persisted, persistence_err = await persist_execution_trace(
                 request_id=request_id,
                 execution_id=execution_id,
                 prompt=clean_prompt,
                 final_state=final_state,
                 react_flow=react_flow_graph,
             )
+            final_state["persisted"] = persisted
+            final_state["persistence_error"] = persistence_err
+            if not persisted:
+                return final_state
+
             if not final_state.get("cache_hit") and final_state.get("execution_status") == "COMPLETED":
                 model_meta = final_state.get("component_outputs", {}).get("model", {})
                 router_meta = final_state.get("component_outputs", {}).get("router", {})
@@ -335,6 +344,9 @@ class GraphExecutor:
                     final_state["memory_turn_count"] = new_turn_count
         except Exception as db_exc:
             logger.warning(f"Database trace persistence error: {db_exc}")
+            final_state["persisted"] = False
+            if not final_state.get("persistence_error"):
+                final_state["persistence_error"] = str(db_exc)[:300]
 
         return final_state
 

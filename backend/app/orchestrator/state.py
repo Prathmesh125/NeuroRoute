@@ -118,3 +118,6 @@ class NeuroRouteState(TypedDict):
     # 30. Runtime wall-clock tracker & Security Firewall telemetry
     started_at_wall: Optional[float]
     redaction_telemetry: Optional[Dict[str, Any]]
+    # 31. Trace persistence telemetry
+    persisted: Optional[bool]
+    persistence_error: Optional[str]

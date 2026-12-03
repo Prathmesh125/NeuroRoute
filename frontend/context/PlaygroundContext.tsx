@@ -37,6 +37,8 @@ export interface ChatMessage {
     cost_saved_usd?: number;
     consensus_result?: ExecutionResponse["consensus_result"];
     redaction_telemetry?: ExecutionResponse["redaction_telemetry"];
+    persisted?: boolean;
+    persistence_error?: string | null;
     execution_id?: string;
     user_rating?: 1 | -1;
     bandit_reward?: number;
@@ -410,6 +412,8 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
             cost_saved_usd: response.cost_saved_usd,
             consensus_result: response.consensus_result,
             redaction_telemetry: response.redaction_telemetry,
+            persisted: response.persisted,
+            persistence_error: response.persistence_error,
             execution_id: response.execution_id,
           },
         };

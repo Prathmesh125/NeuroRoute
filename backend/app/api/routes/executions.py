@@ -10,7 +10,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database.models import ExecutionEventModel, ExecutionModel
-from app.database.session import get_db
+from app.database.session import (
+    ensure_db_initialized,
+    get_db,
+    is_db_connectivity_error,
+    raise_db_unavailable,
+)
 from app.observability.tracer import execution_tracer
 from app.routing.bandit_router import bandit_router
 
@@ -38,13 +43,19 @@ async def list_executions(
     if status_filter:
         stmt = stmt.where(ExecutionModel.status == status_filter.upper())
 
-    res = await db.execute(stmt)
-    records = res.scalars().all()
+    try:
+        await ensure_db_initialized()
+        res = await db.execute(stmt)
+        records = res.scalars().all()
 
-    count_stmt = select(func.count(ExecutionModel.id))
-    if status_filter:
-        count_stmt = count_stmt.where(ExecutionModel.status == status_filter.upper())
-    total_count = (await db.execute(count_stmt)).scalar() or 0
+        count_stmt = select(func.count(ExecutionModel.id))
+        if status_filter:
+            count_stmt = count_stmt.where(ExecutionModel.status == status_filter.upper())
+        total_count = (await db.execute(count_stmt)).scalar() or 0
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="listing execution history")
+        raise
 
     return {
         "total": total_count,
@@ -86,8 +97,14 @@ async def get_execution(execution_id: str, db: AsyncSession = Depends(get_db)):
         )
         .where(ExecutionModel.id == execution_id)
     )
-    res = await db.execute(stmt)
-    execution = res.scalar_one_or_none()
+    try:
+        await ensure_db_initialized()
+        res = await db.execute(stmt)
+        execution = res.scalar_one_or_none()
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading execution details")
+        raise
     if not execution:
         raise HTTPException(status_code=404, detail="Execution not found.")
 
@@ -265,8 +282,14 @@ async def get_execution_trace(execution_id: str, db: AsyncSession = Depends(get_
         .where(ExecutionEventModel.execution_id == execution_id)
         .order_by(ExecutionEventModel.created_at)
     )
-    res = await db.execute(stmt)
-    db_events = res.scalars().all()
+    try:
+        await ensure_db_initialized()
+        res = await db.execute(stmt)
+        db_events = res.scalars().all()
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading execution trace events")
+        raise
     if not db_events:
         raise HTTPException(status_code=404, detail="Execution events not found.")
 
@@ -309,31 +332,37 @@ async def stream_execution_events(execution_id: str):
     description="Returns React Flow nodes and edges representing the executed DAG with coordinates, execution context, and node telemetry.",
 )
 async def get_execution_graph(execution_id: str, db: AsyncSession = Depends(get_db)):
-    if execution_id == "latest":
-        stmt_exec = (
-            select(ExecutionModel)
-            .options(
-                selectinload(ExecutionModel.request),
-                selectinload(ExecutionModel.nodes),
-                selectinload(ExecutionModel.edges),
+    try:
+        await ensure_db_initialized()
+        if execution_id == "latest":
+            stmt_exec = (
+                select(ExecutionModel)
+                .options(
+                    selectinload(ExecutionModel.request),
+                    selectinload(ExecutionModel.nodes),
+                    selectinload(ExecutionModel.edges),
+                )
+                .order_by(desc(ExecutionModel.started_at))
+                .limit(1)
             )
-            .order_by(desc(ExecutionModel.started_at))
-            .limit(1)
-        )
-        res_exec = await db.execute(stmt_exec)
-        execution = res_exec.scalar_one_or_none()
-    else:
-        stmt_exec = (
-            select(ExecutionModel)
-            .options(
-                selectinload(ExecutionModel.request),
-                selectinload(ExecutionModel.nodes),
-                selectinload(ExecutionModel.edges),
+            res_exec = await db.execute(stmt_exec)
+            execution = res_exec.scalar_one_or_none()
+        else:
+            stmt_exec = (
+                select(ExecutionModel)
+                .options(
+                    selectinload(ExecutionModel.request),
+                    selectinload(ExecutionModel.nodes),
+                    selectinload(ExecutionModel.edges),
+                )
+                .where(ExecutionModel.id == execution_id)
             )
-            .where(ExecutionModel.id == execution_id)
-        )
-        res_exec = await db.execute(stmt_exec)
-        execution = res_exec.scalar_one_or_none()
+            res_exec = await db.execute(stmt_exec)
+            execution = res_exec.scalar_one_or_none()
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading execution graph")
+        raise
 
     if not execution:
         raise HTTPException(status_code=404, detail="Execution not found.")

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -22,17 +22,20 @@ import {
   Check,
   ExternalLink,
   RotateCcw,
+  RefreshCw,
   Cpu,
   Layers,
   Activity,
 } from "lucide-react";
-import { fetchExecutions, fetchExecutionDetails, ExecutionListItem, ExecutionTrace15 } from "@/lib/api";
+import { fetchExecutions, fetchExecutionDetails, fetchHealth, ExecutionListItem, ExecutionTrace15 } from "@/lib/api";
+import { classifyHistoryLoadError, HistoryLoadError } from "@/lib/historyError";
 import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
 
 export default function HistoryPage() {
   const router = useRouter();
   const [executions, setExecutions] = useState<ExecutionListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<HistoryLoadError | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedTrace, setSelectedTrace] = useState<ExecutionTrace15 | null>(null);
@@ -40,21 +43,33 @@ export default function HistoryPage() {
   const [traceLoading, setTraceLoading] = useState(false);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function loadData() {
-      setLoading(true);
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const filter = statusFilter === "ALL" ? undefined : statusFilter;
+      const res = await fetchExecutions(50, 0, filter);
+      setExecutions(res.executions || []);
+    } catch (err: any) {
+      console.error("Failed to load executions:", err);
+      setExecutions([]);
+
+      let health = null;
       try {
-        const filter = statusFilter === "ALL" ? undefined : statusFilter;
-        const res = await fetchExecutions(50, 0, filter);
-        if (res.executions) setExecutions(res.executions);
-      } catch (err) {
-        console.error("Failed to load executions:", err);
-      } finally {
-        setLoading(false);
+        health = await fetchHealth();
+      } catch {
+        // Backend health endpoint also unreachable
       }
+
+      setError(classifyHistoryLoadError(err, health));
+    } finally {
+      setLoading(false);
     }
-    loadData();
   }, [statusFilter]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   // Handle Escape key to close drawer smoothly
   useEffect(() => {
@@ -145,8 +160,8 @@ export default function HistoryPage() {
           </p>
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-2">
+        {/* Filter Pills & Refresh */}
+        <div className="flex flex-wrap items-center gap-2">
           {["ALL", "COMPLETED", "ESCALATED", "FAILED"].map((st) => (
             <button
               key={st}
@@ -160,6 +175,16 @@ export default function HistoryPage() {
               {st}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            aria-label="Refresh execution history"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#16171c] text-[#c5c8d1] hover:text-white hover:border-[#ff7a00]/50 border border-[#21232c] transition-all disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin text-[#ff7a00]" : ""}`} />
+            <span>Refresh</span>
+          </button>
         </div>
       </div>
 
@@ -192,7 +217,55 @@ export default function HistoryPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1e2026]/50">
-              {filtered.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-[#8b909a]">
+                    <div className="inline-flex items-center gap-2.5 text-sm font-medium">
+                      <RefreshCw className="w-4 h-4 animate-spin text-[#ff7a00]" />
+                      <span>Loading execution records...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : error ? (
+                <tr>
+                  <td colSpan={8} className="py-10 px-4">
+                    <div
+                      role="alert"
+                      className="max-w-xl mx-auto rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-left space-y-3"
+                    >
+                      <div className="flex items-start gap-3">
+                        <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                        <div className="space-y-1 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h2 className="text-sm font-bold text-red-200">{error.title}</h2>
+                            {error.status && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-500/20 text-red-300 border border-red-500/30">
+                                HTTP {error.status}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-red-200/85 leading-relaxed">{error.message}</p>
+                          {error.dbDetail && (
+                            <p className="text-[11px] font-mono text-red-300/80 bg-black/30 rounded-lg px-3 py-2 border border-red-500/20 break-all">
+                              {error.dbDetail}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={loadData}
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-100 border border-red-500/30 transition-all"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          <span>Retry</span>
+                        </button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ) : filtered.length > 0 ? (
                 filtered.map((exec) => (
                   <tr key={exec.execution_id} className="hover:bg-[#1a1c22] transition-colors group">
                     <td className="py-3.5 pl-2 font-mono font-bold text-[#ff7a00]">

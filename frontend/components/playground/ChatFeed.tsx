@@ -295,6 +295,19 @@ export function ChatFeed({
               </div>
             ) : null}
 
+            {msg.telemetry?.persisted === false && (
+              <div
+                className="mt-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-300 flex items-start gap-1.5"
+                title={msg.telemetry.persistence_error || undefined}
+              >
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+                <span>
+                  Trace not saved to database — Execution History is currently unavailable.
+                  {msg.telemetry.persistence_error ? ` (${msg.telemetry.persistence_error})` : ""}
+                </span>
+              </div>
+            )}
+
             <div className="mt-2 pt-2 border-t border-[#1e2028]/70 flex items-center justify-between gap-2">
               {msg.role === "assistant" && msg.telemetry?.execution_id && !msg.isStreaming ? (
                 <div className="flex items-center gap-1.5">

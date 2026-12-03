@@ -58,6 +58,8 @@ class ExecutionResponse(BaseModel):
     cost_saved_usd: float = 0.0
     consensus_result: Optional[Dict[str, Any]] = None
     redaction_telemetry: Optional[Dict[str, Any]] = None
+    persisted: bool = True
+    persistence_error: Optional[str] = None
 
 
 def _build_execution_response(state: Mapping[str, Any]) -> ExecutionResponse:
@@ -95,6 +97,8 @@ def _build_execution_response(state: Mapping[str, Any]) -> ExecutionResponse:
         cost_saved_usd=float(state.get("cost_saved_usd") or 0.0),
         consensus_result=state.get("consensus_result"),
         redaction_telemetry=state.get("redaction_telemetry"),
+        persisted=bool(state.get("persisted", True)),
+        persistence_error=state.get("persistence_error"),
     )
 
 

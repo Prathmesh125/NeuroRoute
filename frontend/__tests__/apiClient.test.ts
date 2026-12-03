@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { API_BASE_URL, handleFetch } from "@/lib/api/client";
+import { API_BASE_URL, ApiError, handleFetch } from "@/lib/api/client";
 
 describe("api/client handleFetch", () => {
   afterEach(() => {
@@ -41,5 +41,38 @@ describe("api/client handleFetch", () => {
 
     await expect(handleFetch("/api/v1/health")).rejects.toThrow("API Error 503: Backend warming up");
     expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it("preserves HTTP status and structured error code on FastAPI JSON error responses", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 503,
+        statusText: "Service Unavailable",
+        text: async () =>
+          JSON.stringify({
+            detail: {
+              code: "DATABASE_UNAVAILABLE",
+              message: "Database unavailable during listing execution history.",
+              error: "[Errno -2] Name or service not known",
+            },
+          }),
+      })
+    );
+
+    let caught: unknown;
+    try {
+      await handleFetch("/api/v1/executions");
+    } catch (err) {
+      caught = err;
+    }
+
+    expect(caught).toBeInstanceOf(ApiError);
+    const apiErr = caught as ApiError;
+    expect(apiErr.status).toBe(503);
+    expect(apiErr.code).toBe("DATABASE_UNAVAILABLE");
+    expect(apiErr.message).toContain("Database unavailable during listing execution history.");
   });
 });

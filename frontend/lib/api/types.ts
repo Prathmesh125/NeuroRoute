@@ -57,6 +57,8 @@ export interface ExecutionResponse {
     }>;
   } | null;
   redaction_telemetry?: RedactionTelemetry | null;
+  persisted?: boolean;
+  persistence_error?: string | null;
   execution_graph: {
     nodes: any[];
     edges: any[];

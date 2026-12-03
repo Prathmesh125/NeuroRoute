@@ -1,7 +1,7 @@
 """Execution Tracing Persistence Layer saving full execution DAGs, metrics, and events to DB."""
 
 import uuid
-from typing import Any, Dict
+from typing import Any, Dict, Optional, Tuple
 
 from app.core.logging import logger
 from app.database.models import (
@@ -12,7 +12,7 @@ from app.database.models import (
     RequestModel,
     utc_now,
 )
-from app.database.session import AsyncSessionLocal
+from app.database.session import AsyncSessionLocal, ensure_db_initialized
 from app.observability.tracer import execution_tracer
 from app.orchestrator.state import NeuroRouteState
 
@@ -23,8 +23,14 @@ async def persist_execution_trace(
     prompt: str,
     final_state: NeuroRouteState,
     react_flow: Dict[str, Any],
-) -> None:
-    """Persist all 15 execution tracing fields, DAG nodes/edges, and lifecycle events into the database."""
+) -> Tuple[bool, Optional[str]]:
+    """Persist all 15 execution tracing fields, DAG nodes/edges, and events; return (ok, error)."""
+    try:
+        await ensure_db_initialized()
+    except Exception as init_exc:
+        logger.error(f"Database initialization failed before persisting '{execution_id}': {init_exc}")
+        return False, str(init_exc)[:300]
+
     async with AsyncSessionLocal() as db:
         try:
             # 1. Upsert Request Record
@@ -153,6 +159,8 @@ async def persist_execution_trace(
 
             await db.commit()
             logger.info(f"Successfully persisted execution trace for '{execution_id}' ({len(events)} events, {len(react_flow.get('nodes', []))} nodes).")
+            return True, None
         except Exception as exc:
             await db.rollback()
             logger.error(f"Failed to persist execution trace for '{execution_id}': {exc}", exc_info=True)
+            return False, str(exc)[:300]

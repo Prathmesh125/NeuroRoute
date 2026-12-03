@@ -7,7 +7,12 @@ from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.models import ExecutionModel, ExecutionNodeModel
-from app.database.session import get_db
+from app.database.session import (
+    ensure_db_initialized,
+    get_db,
+    is_db_connectivity_error,
+    raise_db_unavailable,
+)
 from app.routing.bandit_router import bandit_router
 from app.routing.semantic_cache import semantic_cache
 
@@ -21,6 +26,16 @@ router = APIRouter(prefix="", tags=["Analytics & Semantic Cache"])
 )
 async def get_analytics_summary(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
     """Return global KPIs, timeline metrics, pathway efficiency, and cache savings."""
+    try:
+        return await _build_analytics_summary(db)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading analytics summary")
+        raise
+
+
+async def _build_analytics_summary(db: AsyncSession) -> Dict[str, Any]:
+    await ensure_db_initialized()
     stmt = select(
         func.count(ExecutionModel.id).label("total_executions"),
         func.coalesce(func.sum(ExecutionModel.total_cost_usd), 0.0).label("total_cost_usd"),
@@ -340,4 +355,10 @@ async def clear_semantic_cache() -> Dict[str, Any]:
 )
 async def get_bandit_analytics(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
     """Return Contextual Thompson Sampling arm statistics and reward history."""
-    return await bandit_router.get_analytics(db)
+    try:
+        await ensure_db_initialized()
+        return await bandit_router.get_analytics(db)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading bandit analytics")
+        raise

@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.models import ExecutionNodeModel
-from app.database.session import get_db
+from app.database.session import ensure_db_initialized, get_db
 from app.routing.adaptive_router import adaptive_router
 from app.routing.complexity_estimator import complexity_estimator
 from app.routing.component_registry import ToolMetadata, component_registry
@@ -65,6 +65,7 @@ async def get_routing_decision(request: RouteRequest) -> RouteDecision:
 async def list_tools(db: AsyncSession = Depends(get_db)) -> List[ToolMetadata]:
     tools = component_registry.list_tools()
     try:
+        await ensure_db_initialized()
         stmt = (
             select(
                 ExecutionNodeModel.component_id,

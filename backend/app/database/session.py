@@ -3,7 +3,7 @@
 import asyncio
 import os
 import weakref
-from typing import Any, AsyncGenerator, Dict, NoReturn, Optional, Tuple
+from typing import Any, AsyncGenerator, Awaitable, Callable, Dict, NoReturn, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import HTTPException, status
@@ -22,6 +22,14 @@ from app.database.models import Base
 
 _init_locks: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock]" = weakref.WeakKeyDictionary()
 _initialized_engine_id: Optional[int] = None
+_bootstrapped_engine_id: Optional[int] = None
+_bootstrap_hook: Optional[Callable[[], Awaitable[None]]] = None
+
+
+def register_bootstrap_hook(hook: Callable[[], Awaitable[None]]) -> None:
+    """Register an idempotent post-init hook (e.g., component registry & settings sync)."""
+    global _bootstrap_hook
+    _bootstrap_hook = hook
 
 
 def _get_init_lock() -> asyncio.Lock:
@@ -186,14 +194,20 @@ async def init_db() -> None:
 
 
 async def ensure_db_initialized() -> bool:
-    """Lazily run init_db() if startup initialization failed or the engine changed."""
+    """Lazily run init_db() and bootstrap sync if startup failed or the engine changed."""
+    global _bootstrapped_engine_id
     current_id = id(engine)
-    if _initialized_engine_id == current_id:
+    needs_init = _initialized_engine_id != current_id
+    needs_bootstrap = _bootstrap_hook is not None and _bootstrapped_engine_id != current_id
+    if not needs_init and not needs_bootstrap:
         return True
     async with _get_init_lock():
-        if _initialized_engine_id == id(engine):
-            return True
-        await init_db()
+        current_id = id(engine)
+        if _initialized_engine_id != current_id:
+            await init_db()
+        if _bootstrap_hook is not None and _bootstrapped_engine_id != current_id:
+            await _bootstrap_hook()
+            _bootstrapped_engine_id = current_id
         return True
 
 

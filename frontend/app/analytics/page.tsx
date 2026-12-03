@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import {
   BarChart3,
@@ -42,16 +42,19 @@ import {
   AnalyticsSummary,
   BanditAnalyticsData,
 } from "@/lib/api";
+import { useSyncSubscription } from "@/lib/syncBus";
 
 export default function AnalyticsPage() {
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [banditData, setBanditData] = useState<BanditAnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState<boolean>(false);
   const [timelineMetric, setTimelineMetric] = useState<"latency" | "cost" | "confidence">("latency");
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
+    setError(null);
     try {
       const [s, b] = await Promise.all([
         fetchAnalyticsSummary(),
@@ -59,17 +62,25 @@ export default function AnalyticsPage() {
       ]);
       setSummary(s);
       if (b) setBanditData(b);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to load analytics summary:", err);
+      setError(err?.message || "Failed to load analytics summary from backend.");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     setMounted(true);
     loadData();
-  }, []);
+  }, [loadData]);
+
+  useSyncSubscription(
+    ["execution:completed", "execution:feedback", "cache:cleared", "benchmark:completed"],
+    () => {
+      loadData();
+    }
+  );
 
   // Compute calculated metrics safely
   const totalExecs = summary?.total_executions || 0;
@@ -134,6 +145,25 @@ export default function AnalyticsPage() {
           </Link>
         </div>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span className="truncate">{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 font-bold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Top 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">

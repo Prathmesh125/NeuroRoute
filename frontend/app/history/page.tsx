@@ -29,11 +29,16 @@ import {
 } from "lucide-react";
 import { fetchExecutions, fetchExecutionDetails, fetchHealth, ExecutionListItem, ExecutionTrace15 } from "@/lib/api";
 import { classifyHistoryLoadError, HistoryLoadError } from "@/lib/historyError";
+import { useSyncSubscription } from "@/lib/syncBus";
 import { MarkdownRenderer } from "@/components/chat/MarkdownRenderer";
+
+const PAGE_SIZE = 50;
 
 export default function HistoryPage() {
   const router = useRouter();
   const [executions, setExecutions] = useState<ExecutionListItem[]>([]);
+  const [total, setTotal] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<HistoryLoadError | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -48,8 +53,9 @@ export default function HistoryPage() {
     setError(null);
     try {
       const filter = statusFilter === "ALL" ? undefined : statusFilter;
-      const res = await fetchExecutions(50, 0, filter);
+      const res = await fetchExecutions(PAGE_SIZE, offset, filter);
       setExecutions(res.executions || []);
+      setTotal(res.total ?? (res.executions ? res.executions.length : 0));
     } catch (err: any) {
       console.error("Failed to load executions:", err);
       setExecutions([]);
@@ -65,11 +71,15 @@ export default function HistoryPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, offset]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useSyncSubscription(["execution:completed", "execution:feedback", "benchmark:completed"], () => {
+    loadData();
+  });
 
   // Handle Escape key to close drawer smoothly
   useEffect(() => {
@@ -165,7 +175,10 @@ export default function HistoryPage() {
           {["ALL", "COMPLETED", "ESCALATED", "FAILED"].map((st) => (
             <button
               key={st}
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                setOffset(0);
+                setStatusFilter(st);
+              }}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                 statusFilter === st
                   ? "bg-[#ff7a00] text-white shadow-md"
@@ -201,7 +214,43 @@ export default function HistoryPage() {
       </div>
 
       {/* Main Table */}
-      <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-xl overflow-hidden">
+      <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-xl overflow-hidden space-y-4">
+        {error ? (
+          <div
+            role="alert"
+            className="max-w-2xl mx-auto rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-left space-y-3 my-4"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+              <div className="space-y-1 flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-sm font-bold text-red-200">{error.title}</h2>
+                  {error.status && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-500/20 text-red-300 border border-red-500/30">
+                      HTTP {error.status}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-red-200/85 leading-relaxed">{error.message}</p>
+                {error.dbDetail && (
+                  <p className="text-[11px] font-mono text-red-300/80 bg-black/30 rounded-lg px-3 py-2 border border-red-500/20 break-all">
+                    {error.dbDetail}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={loadData}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-100 border border-red-500/30 transition-all"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry</span>
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -223,45 +272,6 @@ export default function HistoryPage() {
                     <div className="inline-flex items-center gap-2.5 text-sm font-medium">
                       <RefreshCw className="w-4 h-4 animate-spin text-[#ff7a00]" />
                       <span>Loading execution records...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : error ? (
-                <tr>
-                  <td colSpan={8} className="py-10 px-4">
-                    <div
-                      role="alert"
-                      className="max-w-xl mx-auto rounded-2xl border border-red-500/30 bg-red-500/10 p-5 text-left space-y-3"
-                    >
-                      <div className="flex items-start gap-3">
-                        <AlertCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-                        <div className="space-y-1 flex-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-sm font-bold text-red-200">{error.title}</h2>
-                            {error.status && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-red-500/20 text-red-300 border border-red-500/30">
-                                HTTP {error.status}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-red-200/85 leading-relaxed">{error.message}</p>
-                          {error.dbDetail && (
-                            <p className="text-[11px] font-mono text-red-300/80 bg-black/30 rounded-lg px-3 py-2 border border-red-500/20 break-all">
-                              {error.dbDetail}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={loadData}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-100 border border-red-500/30 transition-all"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                          <span>Retry</span>
-                        </button>
-                      </div>
                     </div>
                   </td>
                 </tr>
@@ -320,6 +330,35 @@ export default function HistoryPage() {
             </tbody>
           </table>
         </div>
+        )}
+
+        {!error && total > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#21232c] text-xs text-[#8b909a]">
+            <span>
+              Showing <strong className="text-white">{offset + 1}</strong>–
+              <strong className="text-white">{Math.min(offset + executions.length, total)}</strong> of{" "}
+              <strong className="text-white">{total}</strong> executions
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}
+                disabled={loading || offset === 0}
+                className="px-3 py-1 rounded-xl bg-[#101116] border border-[#242632] text-[#c5c8d1] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                onClick={() => setOffset((o) => o + PAGE_SIZE)}
+                disabled={loading || offset + PAGE_SIZE >= total}
+                className="px-3 py-1 rounded-xl bg-[#101116] border border-[#242632] text-[#c5c8d1] hover:text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Animated Slide-Over Backdrop */}

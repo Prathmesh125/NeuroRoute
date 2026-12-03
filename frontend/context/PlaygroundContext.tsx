@@ -4,11 +4,14 @@ import React, { createContext, useContext, useState, useRef, useEffect, useCallb
 import {
   submitInferenceStreamRequest,
   submitExecutionFeedback,
+  fetchExecutionDetails,
   fetchWorkspaceDocuments,
   fetchGovernanceSettings,
+  verifyExecutions,
   ExecutionResponse,
   WorkspaceDocumentItem,
 } from "@/lib/api";
+import { emitSyncEvent, useSyncSubscription } from "@/lib/syncBus";
 import { PromptScenario, buildPresetAttachments } from "@/lib/promptLibrary";
 
 export interface ChatMessage {
@@ -81,6 +84,7 @@ interface PlaygroundContextValue {
   useWorkspaceDocs: boolean;
   setUseWorkspaceDocs: React.Dispatch<React.SetStateAction<boolean>>;
   workspaceDocs: WorkspaceDocumentItem[];
+  unsyncedCount: number;
   refreshWorkspaceDocs: () => Promise<void>;
   executePrompt: (
     overridePrompt?: string,
@@ -128,13 +132,119 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
   const abortControllerRef = useRef<AbortController | null>(null);
   const stageTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
+  const syncGovernanceLimits = useCallback(async () => {
+    try {
+      const gov = await fetchGovernanceSettings();
+      if (gov?.max_cost_per_request_usd) {
+        setMaxCost(gov.max_cost_per_request_usd);
+      }
+      if (gov?.execution_timeout_sec) {
+        setMaxLatency(gov.execution_timeout_sec);
+      }
+    } catch {
+      // Backend might be warming up
+    }
+  }, []);
+
+  const reconcileLocalHistory = useCallback(async (restored: ChatMessage[]) => {
+    const execIds = Array.from(
+      new Set(
+        restored
+          .filter((m) => m.role === "assistant" && m.telemetry?.execution_id)
+          .map((m) => m.telemetry!.execution_id!)
+      )
+    );
+    if (execIds.length === 0) return;
+
+    try {
+      const { existing_ids, missing_ids } = await verifyExecutions(execIds);
+      const missingSet = new Set(missing_ids || []);
+      const existingSet = new Set(existing_ids || []);
+
+      if (missingSet.size > 0 || existingSet.size > 0) {
+        setMessages((prev) =>
+          prev.map((m) => {
+            const eid = m.telemetry?.execution_id;
+            if (!eid || !m.telemetry) return m;
+            if (missingSet.has(eid)) {
+              return {
+                ...m,
+                telemetry: {
+                  ...m.telemetry,
+                  persisted: false,
+                  persistence_error:
+                    m.telemetry.persistence_error ||
+                    "Not stored in database (executed before DB connection was restored).",
+                },
+              };
+            }
+            if (existingSet.has(eid) && m.telemetry.persisted === false) {
+              return {
+                ...m,
+                telemetry: {
+                  ...m.telemetry,
+                  persisted: true,
+                  persistence_error: null,
+                },
+              };
+            }
+            return m;
+          })
+        );
+      }
+
+      const latestPersisted = [...restored]
+        .reverse()
+        .find((m) => m.role === "assistant" && m.telemetry?.execution_id && existingSet.has(m.telemetry.execution_id));
+
+      if (latestPersisted?.telemetry?.execution_id) {
+        const latestId = latestPersisted.telemetry.execution_id;
+        setActiveExecId((prev) => prev || latestId);
+        setAnimatingStage((prev) => Math.max(prev, 4));
+        const details = await fetchExecutionDetails(latestId).catch(() => null);
+        if (details) {
+          setResult((prev) =>
+            prev || {
+              request_id: details.request_id,
+              execution_id: details.execution_id,
+              status: details.status,
+              task_type: details.complexity_classification?.task_type || "factual",
+              complexity_level: details.complexity_classification?.level || 1,
+              complexity_score: details.complexity_classification?.score || 0.1,
+              selected_components: details.selected_components || [],
+              total_latency: (details.total_latency_ms || 0) / 1000,
+              total_tokens: details.total_tokens || 0,
+              estimated_cost: details.estimated_cost_usd || 0,
+              confidence_score: details.confidence?.score || 0.95,
+              final_answer: details.final_result,
+              termination_reason: details.termination_reason,
+              provider_mode: details.provider_mode,
+              redaction_telemetry: details.redaction_telemetry,
+              persisted: true,
+              execution_graph: { nodes: [], edges: [] },
+            }
+          );
+          if (details.provider === "groq" || details.provider_mode === "live_groq_lpu") {
+            setActiveInspectionPillar("groq");
+          } else if (details.provider === "google" || details.provider_mode === "live_gemini") {
+            setActiveInspectionPillar("gemini");
+          }
+        }
+      }
+    } catch {
+      // Backend unreachable; defer reconciliation until next sync
+    }
+  }, []);
+
   // Hydrate chat history & session ID once at AppShell mount
   useEffect(() => {
+    let restoredMessages: ChatMessage[] = [];
     try {
       const saved = localStorage.getItem("neuroroute_chat_history_v1");
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          restoredMessages = parsed;
           setMessages(parsed);
         }
       }
@@ -151,17 +261,20 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
     }
     setIsHydrated(true);
     refreshWorkspaceDocs();
-    fetchGovernanceSettings()
-      .then((gov) => {
-        if (gov?.max_cost_per_request_usd) {
-          setMaxCost((prev) => Math.min(prev, gov.max_cost_per_request_usd));
-        }
-        if (gov?.execution_timeout_sec) {
-          setMaxLatency((prev) => Math.min(prev, gov.execution_timeout_sec));
-        }
-      })
-      .catch(() => {});
-  }, [refreshWorkspaceDocs]);
+    syncGovernanceLimits();
+    if (restoredMessages.length > 0) {
+      reconcileLocalHistory(restoredMessages);
+    }
+  }, [refreshWorkspaceDocs, syncGovernanceLimits, reconcileLocalHistory]);
+
+  useSyncSubscription(["settings:updated", "kb:updated"], (topic) => {
+    if (!topic || topic === "settings:updated") {
+      syncGovernanceLimits();
+    }
+    if (!topic || topic === "kb:updated") {
+      refreshWorkspaceDocs();
+    }
+  });
 
   // Persist compact chat history (strip large binary blobs > 40KB)
   useEffect(() => {
@@ -421,6 +534,10 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
           const withoutLive = prev.filter((m) => m.id !== streamingMsgId);
           return [...withoutLive, aiMsg];
         });
+        emitSyncEvent("execution:completed", {
+          execution_id: response.execution_id,
+          persisted: response.persisted !== false,
+        });
         return true;
       } catch (err: any) {
         clearStageTimers();
@@ -475,6 +592,7 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
             : m
         )
       );
+      emitSyncEvent("execution:feedback", { execution_id: executionId, rating });
     } catch (err) {
       console.error("Failed to record execution feedback:", err);
     }
@@ -501,6 +619,10 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
     }
     return true;
   }, []);
+
+  const unsyncedCount = messages.filter(
+    (m) => m.role === "assistant" && m.telemetry?.persisted === false
+  ).length;
 
   return (
     <PlaygroundContext.Provider
@@ -532,6 +654,7 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
         useWorkspaceDocs,
         setUseWorkspaceDocs,
         workspaceDocs,
+        unsyncedCount,
         refreshWorkspaceDocs,
         executePrompt,
         stopExecution,

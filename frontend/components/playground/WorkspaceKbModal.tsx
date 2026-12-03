@@ -8,6 +8,7 @@ import {
   uploadWorkspaceDocument,
   type WorkspaceDocumentItem,
 } from "@/lib/api";
+import { emitSyncEvent } from "@/lib/syncBus";
 
 interface WorkspaceKbModalProps {
   isOpen: boolean;
@@ -70,6 +71,7 @@ export function WorkspaceKbModal({
               try {
                 await uploadWorkspaceDocument(file);
                 await refreshWorkspaceDocs();
+                emitSyncEvent("kb:updated");
                 setUseWorkspaceDocs(true);
               } catch (err: any) {
                 setKbError(err?.message || "Failed to upload workspace document.");
@@ -148,6 +150,7 @@ export function WorkspaceKbModal({
                         onClick={async () => {
                           await toggleWorkspaceDocument(doc.id, !doc.enabled);
                           await refreshWorkspaceDocs();
+                          emitSyncEvent("kb:updated");
                         }}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
                           doc.enabled
@@ -162,6 +165,7 @@ export function WorkspaceKbModal({
                         onClick={async () => {
                           await deleteWorkspaceDocument(doc.id);
                           await refreshWorkspaceDocs();
+                          emitSyncEvent("kb:updated");
                         }}
                         className="p-1.5 rounded-lg text-[#8b909a] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
                         title="Delete document and chunks"

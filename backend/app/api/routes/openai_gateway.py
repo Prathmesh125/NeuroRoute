@@ -305,6 +305,9 @@ async def chat_completions(
                 elif ev_type in ("EXECUTION_COMPLETED", "EXECUTION_FAILED", "EXECUTION_CANCELLED"):
                     break
 
+            if not await request.is_disconnected() and not exec_task.done():
+                await exec_task
+
             final_chunk = {
                 "id": completion_id,
                 "object": "chat.completion.chunk",

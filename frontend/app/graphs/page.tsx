@@ -50,6 +50,7 @@ import {
   ExecutionGraphData,
   ExecutionListItem,
 } from "@/lib/api";
+import { useSyncSubscription } from "@/lib/syncBus";
 
 // Custom Node Component with Quantro/NeuroRoute Styling
 function CustomExecutionNode({ data }: { data: any }) {
@@ -159,20 +160,22 @@ function ExecutionGraphContent() {
 
   const nodeTypes = useMemo(() => ({ customNode: CustomExecutionNode }), []);
 
+  const loadHistory = useCallback(async () => {
+    try {
+      const res = await fetchExecutions(40, 0);
+      if (res?.executions) {
+        setRecentExecutions(res.executions);
+      }
+    } catch (err: any) {
+      console.error("Failed to fetch execution history:", err);
+      setError((prev) => prev || err?.message || "Failed to fetch execution list.");
+    }
+  }, []);
+
   // Fetch recent executions list once
   useEffect(() => {
-    async function loadHistory() {
-      try {
-        const res = await fetchExecutions(40, 0);
-        if (res?.executions) {
-          setRecentExecutions(res.executions);
-        }
-      } catch (err) {
-        console.error("Failed to fetch execution history:", err);
-      }
-    }
     loadHistory();
-  }, []);
+  }, [loadHistory]);
 
   // Load execution graph data
   const loadGraph = useCallback(async (targetId: string) => {
@@ -230,6 +233,13 @@ function ExecutionGraphContent() {
       loadGraph("latest");
     }
   }, [queryExecId, loadGraph]);
+
+  useSyncSubscription(["execution:completed", "benchmark:completed"], () => {
+    loadHistory();
+    if (!queryExecId) {
+      loadGraph("latest");
+    }
+  });
 
   const handleSelectExecution = (execId: string) => {
     setIsDropdownOpen(false);

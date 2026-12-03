@@ -3,19 +3,13 @@
 import asyncio
 import time
 import uuid
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import logger
 from app.core.runtime_settings import runtime_settings
-from app.database.models import (
-    ExecutionModel,
-    ExecutionNodeModel,
-    RequestModel,
-)
-from app.database.session import AsyncSessionLocal
+from app.database.models import utc_now
 from app.observability.persistence import persist_execution_trace
 from app.observability.tracer import execution_tracer
 from app.orchestrator.memory_manager import memory_manager
@@ -60,6 +54,7 @@ class GraphExecutor:
         request_id = str(uuid.uuid4())
         execution_id = execution_id or str(uuid.uuid4())
         start_wall_time = time.perf_counter()
+        started_at_utc = utc_now()
 
         # 0. Zero-Leak Pre-Sanitization (before memory compaction, logging, embedding, or LLM calls)
         fw_out = pii_firewall.sanitize_execution_inputs(
@@ -124,6 +119,7 @@ class GraphExecutor:
             "cost_saved_usd": 0.0,
             "consensus_result": None,
             "started_at_wall": start_wall_time,
+            "started_at_utc": started_at_utc,
             "redaction_telemetry": fw_telemetry,
             "persisted": True,
             "persistence_error": None,
@@ -166,15 +162,6 @@ class GraphExecutor:
             })
             react_flow_graph = self.generate_react_flow_graph(final_state)
             final_state["execution_graph"] = react_flow_graph
-            execution_tracer.record_event(
-                execution_id=execution_id,
-                event_type="EXECUTION_COMPLETED",
-                payload={
-                    "status": "TERMINATED_SECURITY",
-                    "termination_reason": "SECURITY_FIREWALL_BLOCKED",
-                    "redacted_count": fw_telemetry.get("redacted_count", 0),
-                },
-            )
             persisted, persistence_err = await persist_execution_trace(
                 request_id=request_id,
                 execution_id=execution_id,
@@ -184,6 +171,17 @@ class GraphExecutor:
             )
             final_state["persisted"] = persisted
             final_state["persistence_error"] = persistence_err
+            execution_tracer.record_event(
+                execution_id=execution_id,
+                event_type="EXECUTION_COMPLETED",
+                payload={
+                    "status": "TERMINATED_SECURITY",
+                    "termination_reason": "SECURITY_FIREWALL_BLOCKED",
+                    "redacted_count": fw_telemetry.get("redacted_count", 0),
+                    "persisted": persisted,
+                    "persistence_error": persistence_err,
+                },
+            )
             return final_state
 
         # 1b. Two-Stage Semantic KV-Cache Lookup (Exact Hash <2ms + pgvector Cosine >= 0.96)
@@ -287,21 +285,9 @@ class GraphExecutor:
         react_flow_graph = self.generate_react_flow_graph(final_state)
         final_state["execution_graph"] = react_flow_graph
 
-        # 4. Record Final Execution Event
-        execution_tracer.record_event(
-            execution_id=execution_id,
-            event_type="EXECUTION_COMPLETED" if final_state.get("execution_status") == "COMPLETED" else "EXECUTION_FAILED",
-            payload={
-                "status": final_state.get("execution_status"),
-                "confidence_score": final_state.get("confidence_score"),
-                "total_latency_ms": round(final_state.get("total_latency", 0.0) * 1000, 2),
-                "total_tokens": final_state.get("token_usage", {}).get("total_tokens", 0),
-                "cost_usd": final_state.get("estimated_cost", 0.0),
-                "cache_hit": bool(final_state.get("cache_hit", False)),
-            },
-        )
-
-        # 5. Persist Trace, Session Memory, and Write-Back to Semantic KV-Cache (using redacted prompt only)
+        # 4. Persist Trace, Session Memory, and Write-Back to Semantic KV-Cache BEFORE emitting EXECUTION_COMPLETED
+        persisted = False
+        persistence_err: Optional[str] = None
         try:
             persisted, persistence_err = await persist_execution_trace(
                 request_id=request_id,
@@ -312,41 +298,56 @@ class GraphExecutor:
             )
             final_state["persisted"] = persisted
             final_state["persistence_error"] = persistence_err
-            if not persisted:
-                return final_state
 
-            if not final_state.get("cache_hit") and final_state.get("execution_status") == "COMPLETED":
-                model_meta = final_state.get("component_outputs", {}).get("model", {})
-                router_meta = final_state.get("component_outputs", {}).get("router", {})
-                await semantic_cache.store(
-                    prompt=clean_prompt,
-                    provider_scope=provider_scope,
-                    model_used=model_meta.get("model_name") or "unknown",
-                    strategy_name=router_meta.get("strategy_name") or "DYNAMIC_ROUTED",
-                    task_type=final_state.get("task_type") or "factual",
-                    complexity_level=int(final_state.get("complexity_level") or 1),
-                    complexity_score=float(final_state.get("complexity_score") or 0.1),
-                    confidence_score=float(final_state.get("confidence_score") or 0.0),
-                    cached_answer=final_state.get("final_answer") or "",
-                    estimated_cost_usd=float(final_state.get("estimated_cost") or 0.0),
-                    has_attachments=bool(clean_attachments) or use_ws_kb or has_redactions,
-                    has_prior_turns=bool(mem_info.get("has_prior_turns")),
-                    fallback_triggered=bool(final_state.get("fallback_triggered")),
-                )
-            if session_id:
-                new_turn_count = await memory_manager.save_turn(
-                    session_id=session_id,
-                    execution_id=execution_id,
-                    user_prompt=clean_prompt,
-                    final_state=final_state,
-                )
-                if new_turn_count:
-                    final_state["memory_turn_count"] = new_turn_count
+            if persisted:
+                if not final_state.get("cache_hit") and final_state.get("execution_status") == "COMPLETED":
+                    model_meta = final_state.get("component_outputs", {}).get("model", {})
+                    router_meta = final_state.get("component_outputs", {}).get("router", {})
+                    await semantic_cache.store(
+                        prompt=clean_prompt,
+                        provider_scope=provider_scope,
+                        model_used=model_meta.get("model_name") or "unknown",
+                        strategy_name=router_meta.get("strategy_name") or "DYNAMIC_ROUTED",
+                        task_type=final_state.get("task_type") or "factual",
+                        complexity_level=int(final_state.get("complexity_level") or 1),
+                        complexity_score=float(final_state.get("complexity_score") or 0.1),
+                        confidence_score=float(final_state.get("confidence_score") or 0.0),
+                        cached_answer=final_state.get("final_answer") or "",
+                        estimated_cost_usd=float(final_state.get("estimated_cost") or 0.0),
+                        has_attachments=bool(clean_attachments) or use_ws_kb or has_redactions,
+                        has_prior_turns=bool(mem_info.get("has_prior_turns")),
+                        fallback_triggered=bool(final_state.get("fallback_triggered")),
+                    )
+                if session_id:
+                    new_turn_count = await memory_manager.save_turn(
+                        session_id=session_id,
+                        execution_id=execution_id,
+                        user_prompt=clean_prompt,
+                        final_state=final_state,
+                    )
+                    if new_turn_count:
+                        final_state["memory_turn_count"] = new_turn_count
         except Exception as db_exc:
             logger.warning(f"Database trace persistence error: {db_exc}")
             final_state["persisted"] = False
             if not final_state.get("persistence_error"):
                 final_state["persistence_error"] = str(db_exc)[:300]
+
+        # 5. Record Final Execution Event AFTER DB commit so subscribers always read committed rows
+        execution_tracer.record_event(
+            execution_id=execution_id,
+            event_type="EXECUTION_COMPLETED" if final_state.get("execution_status") == "COMPLETED" else "EXECUTION_FAILED",
+            payload={
+                "status": final_state.get("execution_status"),
+                "confidence_score": final_state.get("confidence_score"),
+                "total_latency_ms": round(final_state.get("total_latency", 0.0) * 1000, 2),
+                "total_tokens": final_state.get("token_usage", {}).get("total_tokens", 0),
+                "cost_usd": final_state.get("estimated_cost", 0.0),
+                "cache_hit": bool(final_state.get("cache_hit", False)),
+                "persisted": bool(final_state.get("persisted", False)),
+                "persistence_error": final_state.get("persistence_error"),
+            },
+        )
 
         return final_state
 
@@ -471,65 +472,6 @@ class GraphExecutor:
             edges.append({"id": "e_model_synth", "source": "model", "target": "synthesizer", "animated": True})
 
         return {"nodes": nodes, "edges": edges}
-
-    async def _persist_execution(
-        self,
-        request_id: str,
-        execution_id: str,
-        prompt: str,
-        final_state: NeuroRouteState,
-        react_flow: Dict[str, Any],
-        session: Optional[AsyncSession] = None,
-    ):
-        """Persist execution and trace data to SQLite / PostgreSQL."""
-        async with AsyncSessionLocal() as db:
-            # 1. Create Request
-            req = RequestModel(
-                id=request_id,
-                input_text=prompt,
-                task_type=final_state.get("task_type"),
-                complexity_level=final_state.get("complexity_level"),
-                complexity_score=final_state.get("complexity_score"),
-            )
-            db.add(req)
-
-            # 2. Create Execution
-            tokens = final_state.get("token_usage", {})
-            total_tokens = tokens.get("total_tokens", 0)
-
-            exec_record = ExecutionModel(
-                id=execution_id,
-                request_id=request_id,
-                status=final_state.get("execution_status", "COMPLETED"),
-                execution_mode="automatic",
-                selected_strategy=final_state.get("component_outputs", {}).get("router", {}).get("strategy_name", "DYNAMIC_ROUTED"),
-                total_latency_ms=round(final_state.get("total_latency", 0.0) * 1000, 2),
-                total_cost_usd=final_state.get("estimated_cost", 0.0),
-                total_tokens=total_tokens,
-                confidence_score=final_state.get("confidence_score"),
-                termination_reason=final_state.get("termination_reason"),
-                final_answer=final_state.get("final_answer"),
-                completed_at=datetime.now(timezone.utc).replace(tzinfo=None),
-            )
-            db.add(exec_record)
-
-            # 3. Create Execution Nodes from React Flow
-            for node in react_flow.get("nodes", []):
-                nid = node["id"]
-                node_rec = ExecutionNodeModel(
-                    id=str(uuid.uuid4()),
-                    execution_id=execution_id,
-                    node_id=nid,
-                    component_id=nid,
-                    component_type=node["data"].get("component_type", "ORCHESTRATOR"),
-                    status="completed",
-                    input_summary=prompt[:120],
-                    output_summary=str(final_state.get("component_outputs", {}).get(nid, ""))[:200],
-                    latency_ms=50.0,
-                )
-                db.add(node_rec)
-
-            await db.commit()
 
 
 graph_executor = GraphExecutor()

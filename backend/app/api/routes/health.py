@@ -25,7 +25,13 @@ from app.database.models import (
     ExecutionNodeModel,
     RequestModel,
 )
-from app.database.session import check_db_health, get_db
+from app.database.session import (
+    check_db_health,
+    ensure_db_initialized,
+    get_db,
+    is_db_connectivity_error,
+    raise_db_unavailable,
+)
 from app.providers.registry import registry
 from app.routing.circuit_breaker import circuit_breaker
 from app.schemas.health import (
@@ -349,7 +355,13 @@ async def ping_system(db: AsyncSession = Depends(get_db)) -> PingResponse:
     description="Retrieve live PostgreSQL-backed budget ceilings, timeouts, and security policy toggles.",
 )
 async def get_system_settings(db: AsyncSession = Depends(get_db)) -> GovernanceSettings:
-    return await runtime_settings.load_from_db(db)
+    try:
+        await ensure_db_initialized()
+        return await runtime_settings.load_from_db(db)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading system settings")
+        raise
 
 
 @router.put(
@@ -369,7 +381,13 @@ async def update_system_settings(
     payload: GovernanceSettingsUpdate,
     db: AsyncSession = Depends(get_db),
 ) -> GovernanceSettings:
-    return await runtime_settings.update(db, payload)
+    try:
+        await ensure_db_initialized()
+        return await runtime_settings.update(db, payload)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="updating system settings")
+        raise
 
 
 @router.post(
@@ -379,5 +397,11 @@ async def update_system_settings(
     summary="Reset Governance Settings to Environment Defaults",
 )
 async def reset_system_settings(db: AsyncSession = Depends(get_db)) -> GovernanceSettings:
-    return await runtime_settings.reset_to_defaults(db)
+    try:
+        await ensure_db_initialized()
+        return await runtime_settings.reset_to_defaults(db)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="resetting system settings")
+        raise
 

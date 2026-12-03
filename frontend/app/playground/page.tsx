@@ -50,6 +50,7 @@ export default function PlaygroundPage() {
     useWorkspaceDocs,
     setUseWorkspaceDocs,
     workspaceDocs,
+    unsyncedCount,
     refreshWorkspaceDocs,
     executePrompt,
     stopExecution,
@@ -259,6 +260,22 @@ export default function PlaygroundPage() {
                 )}
               </div>
             </div>
+
+            {unsyncedCount > 0 && (
+              <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-200">
+                <span>
+                  {unsyncedCount} local session message(s) are not stored in Execution History (run while DB was offline).
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearChat}
+                  disabled={loading}
+                  className="px-2.5 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/35 font-semibold text-amber-100 cursor-pointer disabled:opacity-40"
+                >
+                  Clear Local Session
+                </button>
+              </div>
+            )}
 
             <ChatFeed
               messages={messages}

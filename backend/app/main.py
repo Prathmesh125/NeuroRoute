@@ -21,9 +21,20 @@ from app.api.routes import (
 from app.core.config import settings
 from app.core.logging import logger
 from app.core.runtime_settings import runtime_settings
-from app.database.session import AsyncSessionLocal, init_db
+from app.database.session import AsyncSessionLocal, ensure_db_initialized, register_bootstrap_hook
 from app.routing.bandit_router import bandit_router
 from app.routing.component_registry import component_registry
+
+
+async def _sync_runtime_registries() -> None:
+    """Synchronize component registry, bandit posteriors, and governance settings with DB."""
+    async with AsyncSessionLocal() as session:
+        await component_registry.sync_to_database(session)
+        await bandit_router.load_from_db(session)
+        await runtime_settings.load_from_db(session)
+
+
+register_bootstrap_hook(_sync_runtime_registries)
 
 
 @asynccontextmanager
@@ -31,12 +42,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Application lifespan manager: sets up DB tables on start and closes pools on shutdown."""
     logger.info("Starting up NeuroRoute AI Engine...")
     try:
-        await init_db()
-        # Synchronize component registry (models & tools) into DB
-        async with AsyncSessionLocal() as session:
-            await component_registry.sync_to_database(session)
-            await bandit_router.load_from_db(session)
-            await runtime_settings.load_from_db(session)
+        await ensure_db_initialized()
         logger.info("Database and component registry initialization verified.")
     except Exception as exc:
         logger.error(f"Database initialization error: {exc}", exc_info=True)

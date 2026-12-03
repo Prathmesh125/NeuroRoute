@@ -1,6 +1,6 @@
 """API Routes for Execution History, Observability Traces, Graphs, and Feedback."""
 
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
@@ -79,6 +79,37 @@ async def list_executions(
             }
             for e in records
         ],
+    }
+
+
+class VerifyExecutionsRequest(BaseModel):
+    execution_ids: List[str] = Field(default_factory=list, max_length=100)
+
+
+@router.post(
+    "/executions/verify",
+    summary="Verify Execution IDs in Database",
+    description="Check which execution IDs are persisted in the backing database so clients can detect local-only unsaved turns.",
+)
+async def verify_executions(
+    payload: VerifyExecutionsRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    unique_ids = list(dict.fromkeys(eid.strip() for eid in payload.execution_ids if eid and eid.strip()))[:100]
+    if not unique_ids:
+        return {"existing_ids": [], "missing_ids": []}
+    try:
+        await ensure_db_initialized()
+        res = await db.execute(select(ExecutionModel.id).where(ExecutionModel.id.in_(unique_ids)))
+        found = set(res.scalars().all())
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="verifying execution history")
+        raise
+
+    return {
+        "existing_ids": [eid for eid in unique_ids if eid in found],
+        "missing_ids": [eid for eid in unique_ids if eid not in found],
     }
 
 
@@ -468,34 +499,40 @@ async def submit_execution_feedback(
         .options(selectinload(ExecutionModel.request), selectinload(ExecutionModel.events))
         .where(ExecutionModel.id == execution_id)
     )
-    execution = (await db.execute(stmt)).scalar_one_or_none()
-    if not execution:
-        raise HTTPException(status_code=404, detail="Execution not found.")
+    try:
+        await ensure_db_initialized()
+        execution = (await db.execute(stmt)).scalar_one_or_none()
+        if not execution:
+            raise HTTPException(status_code=404, detail="Execution not found.")
 
-    model_id = "gemini-3.5-flash"
-    provider = "google"
-    for ev in execution.events or []:
-        ev_p = ev.event_payload or {}
-        if ev.event_type == "MODEL_COMPLETED" and ev_p.get("model_name"):
-            model_id = str(ev_p["model_name"])
-            provider = str(ev_p.get("provider") or ("groq" if "groq" in model_id or "oss-" in model_id else "google"))
-            break
-        if ev.event_type == "ROUTE_DECIDED" and ev_p.get("selected_model_id"):
-            model_id = str(ev_p["selected_model_id"])
-            provider = "groq" if "groq" in model_id or "oss-" in model_id else "google"
+        model_id = "gemini-3.5-flash"
+        provider = "google"
+        for ev in execution.events or []:
+            ev_p = ev.event_payload or {}
+            if ev.event_type == "MODEL_COMPLETED" and ev_p.get("model_name"):
+                model_id = str(ev_p["model_name"])
+                provider = str(ev_p.get("provider") or ("groq" if "groq" in model_id or "oss-" in model_id else "google"))
+                break
+            if ev.event_type == "ROUTE_DECIDED" and ev_p.get("selected_model_id"):
+                model_id = str(ev_p["selected_model_id"])
+                provider = "groq" if "groq" in model_id or "oss-" in model_id else "google"
 
-    req = execution.request
-    return await bandit_router.record_feedback(
-        db,
-        execution_id=execution_id,
-        task_type=req.task_type if req else "factual",
-        complexity_level=req.complexity_level if req else 1,
-        complexity_score=req.complexity_score if req else 0.1,
-        model_id=model_id,
-        provider=provider,
-        cost_usd=float(execution.total_cost_usd or 0.0),
-        latency_ms=float(execution.total_latency_ms or 0.0),
-        confidence_score=float(execution.confidence_score or 0.0),
-        rating=payload.rating,
-        comment=payload.comment,
-    )
+        req = execution.request
+        return await bandit_router.record_feedback(
+            db,
+            execution_id=execution_id,
+            task_type=req.task_type if req else "factual",
+            complexity_level=req.complexity_level if req else 1,
+            complexity_score=req.complexity_score if req else 0.1,
+            model_id=model_id,
+            provider=provider,
+            cost_usd=float(execution.total_cost_usd or 0.0),
+            latency_ms=float(execution.total_latency_ms or 0.0),
+            confidence_score=float(execution.confidence_score or 0.0),
+            rating=payload.rating,
+            comment=payload.comment,
+        )
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="recording execution feedback")
+        raise

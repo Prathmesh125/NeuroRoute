@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import logger
 from app.database.models import ExecutionModel, ExecutionNodeModel
-from app.database.session import get_db
+from app.database.session import ensure_db_initialized, get_db
 from app.providers.registry import ModelMetadata, registry
 from app.routing.circuit_breaker import circuit_breaker
 
@@ -25,6 +25,7 @@ router = APIRouter(prefix="/models", tags=["Models & Component Registry"])
 async def list_models(db: AsyncSession = Depends(get_db)) -> List[ModelMetadata]:
     models = registry.list_models()
     try:
+        await ensure_db_initialized()
         # Group ExecutionNodeModel by component_id to calculate real telemetry per model
         stmt = (
             select(

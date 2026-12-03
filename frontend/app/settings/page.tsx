@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Database,
   Cpu,
@@ -36,6 +36,7 @@ import {
   PingResponseData,
   GovernanceSettingsData,
 } from "@/lib/api";
+import { emitSyncEvent, useSyncSubscription } from "@/lib/syncBus";
 
 export default function SettingsPage() {
   const [status, setStatus] = useState<SystemStatusData | null>(null);
@@ -70,7 +71,7 @@ export default function SettingsPage() {
   const [gatewayTab, setGatewayTab] = useState<"curl" | "python" | "langchain" | "cursor">("curl");
   const [copiedSnippet, setCopiedSnippet] = useState(false);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -91,7 +92,7 @@ export default function SettingsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   const isGovDirty =
     Boolean(govSavedSnapshot) &&
@@ -106,6 +107,7 @@ export default function SettingsPage() {
       setGovForm(updated);
       setGovSavedSnapshot(JSON.stringify({ ...updated, updated_at: undefined }));
       setGovSaveNotice("Saved to PostgreSQL & active immediately");
+      emitSyncEvent("settings:updated");
       await loadData();
     } catch (err: any) {
       setGovSaveNotice(`Error: ${err?.message || "Failed to save settings"}`);
@@ -122,6 +124,7 @@ export default function SettingsPage() {
       setGovForm(reset);
       setGovSavedSnapshot(JSON.stringify({ ...reset, updated_at: undefined }));
       setGovSaveNotice("Restored environment defaults");
+      emitSyncEvent("settings:updated");
       await loadData();
     } catch (err: any) {
       setGovSaveNotice(`Error: ${err?.message || "Failed to reset settings"}`);
@@ -144,7 +147,14 @@ export default function SettingsPage() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
+
+  useSyncSubscription(
+    ["execution:completed", "execution:feedback", "benchmark:completed", "kb:updated", "cache:cleared", "breaker:reset"],
+    () => {
+      loadData();
+    }
+  );
 
   return (
     <div className="space-y-8 pb-12">
@@ -184,6 +194,25 @@ export default function SettingsPage() {
           </button>
         </div>
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span className="truncate">{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 font-bold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Ping Results Notification Bar */}
       {pingResult && (
@@ -773,6 +802,7 @@ export default function SettingsPage() {
               type="button"
               onClick={async () => {
                 await resetModelBreaker().catch(() => {});
+                emitSyncEvent("breaker:reset");
                 await loadData();
               }}
               className="px-3.5 py-2 rounded-xl bg-[#101114] border border-[#262832] hover:border-[#ff7a00]/40 text-xs font-bold text-[#c5c8d1] hover:text-white transition-all self-start sm:self-auto"
@@ -823,6 +853,7 @@ export default function SettingsPage() {
                         type="button"
                         onClick={async () => {
                           await resetModelBreaker(mid).catch(() => {});
+                          emitSyncEvent("breaker:reset", { model_id: mid });
                           await loadData();
                         }}
                         className="text-[10px] font-bold text-rose-200 underline shrink-0"
@@ -856,6 +887,7 @@ export default function SettingsPage() {
           type="button"
           onClick={async () => {
             await clearSemanticCache().catch(() => {});
+            emitSyncEvent("cache:cleared");
             await loadData();
           }}
           className="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-xs font-bold text-rose-300 transition-all self-start sm:self-auto"

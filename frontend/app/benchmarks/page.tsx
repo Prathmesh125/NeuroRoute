@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import {
+  AlertCircle,
   Zap,
   TrendingDown,
   ShieldCheck,
@@ -28,6 +29,7 @@ import {
   BenchmarkTestCase,
   DetailedTestComparison,
 } from "@/lib/api";
+import { emitSyncEvent, useSyncSubscription } from "@/lib/syncBus";
 
 export default function BenchmarksPage() {
   const [dataset, setDataset] = useState<BenchmarkTestCase[]>([]);
@@ -35,40 +37,49 @@ export default function BenchmarksPage() {
   const [pastRuns, setPastRuns] = useState<any[]>([]);
   const [running, setRunning] = useState(false);
   const [loadingInitial, setLoadingInitial] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [fixedTier, setFixedTier] = useState("standard");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [activeTab, setActiveTab] = useState<"results" | "dataset">("results");
   const [expandedTestId, setExpandedTestId] = useState<string | null>(null);
 
-  useEffect(() => {
-    async function init() {
-      setLoadingInitial(true);
-      try {
-        const [ds, latest, runsList] = await Promise.all([
-          fetchBenchmarkDataset().catch(() => ({ test_cases: [] })),
-          fetchLatestBenchmarkRun().catch(() => null),
-          fetchBenchmarkRuns(5).catch(() => ({ runs: [] })),
-        ]);
+  const loadBenchmarks = useCallback(async () => {
+    setLoadingInitial(true);
+    setLoadError(null);
+    try {
+      const [ds, latest, runsList] = await Promise.all([
+        fetchBenchmarkDataset(),
+        fetchLatestBenchmarkRun().catch(() => null),
+        fetchBenchmarkRuns(5).catch(() => ({ runs: [] })),
+      ]);
 
-        if (ds?.test_cases) setDataset(ds.test_cases);
-        if (latest) {
-          setActiveRun(latest);
-          setActiveTab("results");
-        } else {
-          setActiveTab("dataset");
-        }
-        if (runsList?.runs) setPastRuns(runsList.runs);
-      } catch (err) {
-        console.error("Failed to initialize benchmark center:", err);
-      } finally {
-        setLoadingInitial(false);
+      if (ds?.test_cases) setDataset(ds.test_cases);
+      if (latest) {
+        setActiveRun(latest);
+        setActiveTab("results");
+      } else {
+        setActiveTab("dataset");
       }
+      if (runsList?.runs) setPastRuns(runsList.runs);
+    } catch (err: any) {
+      console.error("Failed to initialize benchmark center:", err);
+      setLoadError(err?.message || "Failed to load benchmarks from backend.");
+    } finally {
+      setLoadingInitial(false);
     }
-    init();
   }, []);
+
+  useEffect(() => {
+    loadBenchmarks();
+  }, [loadBenchmarks]);
+
+  useSyncSubscription(["benchmark:completed"], () => {
+    loadBenchmarks();
+  });
 
   const handleRunBenchmark = async () => {
     setRunning(true);
+    setLoadError(null);
     try {
       // Determine test IDs based on category filter
       let testIds: string[] | undefined = undefined;
@@ -86,13 +97,15 @@ export default function BenchmarksPage() {
 
       setActiveRun(res);
       setActiveTab("results");
+      emitSyncEvent("benchmark:completed", { run_id: res.run_id });
+      emitSyncEvent("execution:completed", { source: "benchmark", run_id: res.run_id });
 
       // Refresh past runs list
       fetchBenchmarkRuns(5).then((runsList) => {
         if (runsList?.runs) setPastRuns(runsList.runs);
       }).catch(() => {});
     } catch (err: any) {
-      alert(`Benchmark execution error: ${err.message}`);
+      setLoadError(err?.message || "Benchmark execution failed.");
     } finally {
       setRunning(false);
     }
@@ -188,6 +201,25 @@ export default function BenchmarksPage() {
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span className="truncate">{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadBenchmarks}
+            className="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 font-bold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Trade-off Hero KPI Cards (Zero Dummy Fallback Numbers) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

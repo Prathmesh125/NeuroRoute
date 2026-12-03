@@ -15,6 +15,7 @@ import {
   Layers,
   RefreshCw,
   Radio,
+  AlertCircle,
 } from "lucide-react";
 import {
   AreaChart,
@@ -33,6 +34,7 @@ import {
   AnalyticsSummary,
   ExecutionListItem,
 } from "@/lib/api";
+import { useSyncSubscription } from "@/lib/syncBus";
 
 const tierColors: Record<string, string> = {
   "Flash-Lite (L1)": "#ff7a00",
@@ -73,6 +75,7 @@ export default function OverviewPage() {
   const [executions, setExecutions] = useState<ExecutionListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [mounted, setMounted] = useState(false);
   const [activeMetric, setActiveMetric] = useState<"latency" | "cost">("latency");
@@ -83,14 +86,16 @@ export default function OverviewPage() {
 
     try {
       const [sum, execList] = await Promise.all([
-        fetchAnalyticsSummary().catch(() => null),
-        fetchExecutions(8, 0).catch(() => ({ executions: [] })),
+        fetchAnalyticsSummary(),
+        fetchExecutions(8, 0),
       ]);
-      if (sum) setAnalytics(sum);
+      setAnalytics(sum);
       if (execList?.executions) setExecutions(execList.executions);
+      setSyncError(null);
       setLastUpdated(new Date());
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error loading dashboard data:", err);
+      setSyncError(err?.message || "Unable to sync live telemetry from backend.");
     } finally {
       if (isInitial) setLoading(false);
       setIsRefreshing(false);
@@ -106,15 +111,15 @@ export default function OverviewPage() {
       loadData(false);
     }, 4000);
 
-    // Re-sync immediately on window focus
-    const onFocus = () => loadData(false);
-    window.addEventListener("focus", onFocus);
-
     return () => {
       clearInterval(interval);
-      window.removeEventListener("focus", onFocus);
     };
   }, [loadData]);
+
+  useSyncSubscription(
+    ["execution:completed", "execution:feedback", "benchmark:completed", "cache:cleared"],
+    () => loadData(false)
+  );
 
   // Real timeline points from database
   const timelineData = analytics?.timeline || [];
@@ -183,6 +188,25 @@ export default function OverviewPage() {
           </Link>
         </div>
       </div>
+
+      {syncError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span className="truncate">{syncError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadData(false)}
+            className="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 font-bold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Row 1: Quantro-Style 4 KPI Cards (100% DB Grounded) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

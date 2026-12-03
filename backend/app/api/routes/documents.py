@@ -6,7 +6,12 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.session import get_db
+from app.database.session import (
+    ensure_db_initialized,
+    get_db,
+    is_db_connectivity_error,
+    raise_db_unavailable,
+)
 from app.tools.csv_analyzer import csv_analyzer
 from app.tools.pdf_parser import pdf_parser
 from app.tools.retrieval import retrieval_engine
@@ -40,10 +45,15 @@ async def upload_document(
     persisted_doc: Optional[Dict[str, Any]] = None
     if persist:
         try:
+            await ensure_db_initialized()
             kb_res = await workspace_kb.ingest_document(db, filename=filename, content_bytes=content_bytes)
             persisted_doc = kb_res.get("document")
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        except Exception as exc:
+            if is_db_connectivity_error(exc):
+                raise_db_unavailable(exc, operation="persisting uploaded document")
+            raise
 
     # 1. PDF Document
     if filename.lower().endswith(".pdf"):
@@ -155,14 +165,25 @@ async def upload_workspace_document(
     if not content_bytes:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
     try:
+        await ensure_db_initialized()
         return await workspace_kb.ingest_document(db, filename=filename, content_bytes=content_bytes)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="uploading workspace document")
+        raise
 
 
 @router.get("/workspace", summary="List all persistent Workspace Knowledge Base documents")
 async def list_workspace_documents(db: AsyncSession = Depends(get_db)) -> Dict[str, Any]:
-    docs = await workspace_kb.list_documents(db)
+    try:
+        await ensure_db_initialized()
+        docs = await workspace_kb.list_documents(db)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="listing workspace documents")
+        raise
     enabled_count = sum(1 for d in docs if d.get("enabled"))
     return {
         "total_documents": len(docs),
@@ -177,7 +198,13 @@ async def toggle_workspace_document(
     payload: WorkspaceDocumentPatch,
     db: AsyncSession = Depends(get_db),
 ) -> Dict[str, Any]:
-    updated = await workspace_kb.set_document_enabled(db, doc_id, payload.enabled)
+    try:
+        await ensure_db_initialized()
+        updated = await workspace_kb.set_document_enabled(db, doc_id, payload.enabled)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="updating workspace document")
+        raise
     if not updated:
         raise HTTPException(status_code=404, detail="Workspace document not found.")
     return {"success": True, "document": updated}
@@ -188,7 +215,13 @@ async def delete_workspace_document(
     doc_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> Dict[str, Any]:
-    removed = await workspace_kb.delete_document(db, doc_id)
+    try:
+        await ensure_db_initialized()
+        removed = await workspace_kb.delete_document(db, doc_id)
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="deleting workspace document")
+        raise
     if not removed:
         raise HTTPException(status_code=404, detail="Workspace document not found.")
     return {"success": True, "deleted_id": doc_id}

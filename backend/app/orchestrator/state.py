@@ -117,6 +117,7 @@ class NeuroRouteState(TypedDict):
     consensus_result: Optional[Dict[str, Any]]
     # 30. Runtime wall-clock tracker & Security Firewall telemetry
     started_at_wall: Optional[float]
+    started_at_utc: Optional[Any]
     redaction_telemetry: Optional[Dict[str, Any]]
     # 31. Trace persistence telemetry
     persisted: Optional[bool]

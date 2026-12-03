@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import {
   Cpu,
@@ -44,6 +44,7 @@ import {
   ToolRegistryItem,
   HealthCheckData,
 } from "@/lib/api";
+import { emitSyncEvent, useSyncSubscription } from "@/lib/syncBus";
 
 export default function ModelsToolsPage() {
   const [activeTab, setActiveTab] = useState<"models" | "tools">("models");
@@ -51,6 +52,7 @@ export default function ModelsToolsPage() {
   const [tools, setTools] = useState<ToolRegistryItem[]>([]);
   const [health, setHealth] = useState<HealthCheckData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedProviderFilter, setSelectedProviderFilter] = useState<string>("all");
   const [selectedToolFilter, setSelectedToolFilter] = useState<string>("all");
 
@@ -62,27 +64,33 @@ export default function ModelsToolsPage() {
   const [testLatency, setTestLatency] = useState<number | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [mList, tList, hData] = await Promise.all([
-        fetchModels().catch(() => []),
-        fetchTools().catch(() => []),
+        fetchModels(),
+        fetchTools(),
         fetchHealth().catch(() => null),
       ]);
       setModels(mList);
       setTools(tList);
       setHealth(hData);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to load models and tools:", err);
+      setLoadError(err?.message || "Failed to load models and tools telemetry.");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
+
+  useSyncSubscription(["execution:completed", "breaker:reset", "benchmark:completed"], () => {
+    loadData();
+  });
 
   // Filtered models
   const filteredModels = useMemo(() => {
@@ -210,6 +218,25 @@ export default function ModelsToolsPage() {
           </Link>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span className="truncate">{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 font-bold shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Provider Connectivity & System Status Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -430,6 +457,7 @@ export default function ModelsToolsPage() {
                           type="button"
                           onClick={async () => {
                             await resetModelBreaker(m.model_id).catch(() => {});
+                            emitSyncEvent("breaker:reset", { model_id: m.model_id });
                             await loadData();
                           }}
                           className="flex items-center gap-1.5 text-[10px] font-bold text-rose-300 bg-rose-500/15 border border-rose-500/30 px-2 py-0.5 rounded-full hover:bg-rose-500/25 transition-colors"

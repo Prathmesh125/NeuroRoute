@@ -14,7 +14,12 @@ from app.benchmarking.evaluator import objective_evaluator, tradeoff_aggregator
 from app.benchmarking.runner import benchmark_runner
 from app.core.logging import logger
 from app.database.models import BenchmarkResultModel, BenchmarkRunModel, utc_now
-from app.database.session import get_db
+from app.database.session import (
+    ensure_db_initialized,
+    get_db,
+    is_db_connectivity_error,
+    raise_db_unavailable,
+)
 
 router = APIRouter(prefix="/benchmarks", tags=["Benchmarking Engine"])
 
@@ -155,8 +160,11 @@ async def run_benchmark(
     )
 
     # 4. Optional Database Persistence
+    persisted = True
+    persistence_error: Optional[str] = None
     if body.persist_to_db:
         try:
+            await ensure_db_initialized()
             run_record = BenchmarkRunModel(
                 id=run_id,
                 dataset_name="standard_multi_category_v1",
@@ -202,7 +210,12 @@ async def run_benchmark(
             await db.commit()
             logger.info(f"Persisted benchmark run '{run_id}' with {len(test_cases) * 2} results.")
         except Exception as exc:
-            await db.rollback()
+            try:
+                await db.rollback()
+            except Exception:
+                pass
+            persisted = False
+            persistence_error = str(exc)[:300]
             logger.error(f"Failed to persist benchmark run to database: {exc}", exc_info=True)
 
     return {
@@ -213,6 +226,8 @@ async def run_benchmark(
         "completed_at": completed_at.isoformat(),
         "trade_offs": tradeoffs,
         "detailed_results": detailed_comparisons,
+        "persisted": persisted,
+        "persistence_error": persistence_error,
     }
 
 
@@ -230,8 +245,14 @@ async def get_latest_benchmark_run(db: AsyncSession = Depends(get_db)) -> Dict[s
         .order_by(desc(BenchmarkRunModel.started_at))
         .limit(1)
     )
-    res = await db.execute(stmt)
-    run = res.scalar_one_or_none()
+    try:
+        await ensure_db_initialized()
+        res = await db.execute(stmt)
+        run = res.scalar_one_or_none()
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading latest benchmark run")
+        raise
     if not run:
         return {"run": None}
 
@@ -317,8 +338,14 @@ async def list_benchmark_runs(
         .order_by(desc(BenchmarkRunModel.started_at))
         .limit(limit)
     )
-    res = await db.execute(stmt)
-    runs = res.scalars().all()
+    try:
+        await ensure_db_initialized()
+        res = await db.execute(stmt)
+        runs = res.scalars().all()
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="listing benchmark runs")
+        raise
 
     return {
         "count": len(runs),
@@ -351,8 +378,14 @@ async def get_benchmark_run(
         .options(selectinload(BenchmarkRunModel.results))
         .where(BenchmarkRunModel.id == run_id)
     )
-    res = await db.execute(stmt)
-    run = res.scalar_one_or_none()
+    try:
+        await ensure_db_initialized()
+        res = await db.execute(stmt)
+        run = res.scalar_one_or_none()
+    except Exception as exc:
+        if is_db_connectivity_error(exc):
+            raise_db_unavailable(exc, operation="loading benchmark run details")
+        raise
     if not run:
         raise HTTPException(status_code=404, detail="Benchmark run not found.")
 

@@ -25,6 +25,19 @@ export async function fetchExecutionGraph(executionId: string): Promise<Executio
   return handleFetch<ExecutionGraphData>(`/api/v1/executions/${executionId}/graph`);
 }
 
+export async function verifyExecutions(executionIds: string[]): Promise<{
+  existing_ids: string[];
+  missing_ids: string[];
+}> {
+  if (executionIds.length === 0) {
+    return { existing_ids: [], missing_ids: [] };
+  }
+  return handleFetch("/api/v1/executions/verify", {
+    method: "POST",
+    body: JSON.stringify({ execution_ids: executionIds }),
+  });
+}
+
 export async function submitExecutionFeedback(
   executionId: string,
   rating: 1 | -1,

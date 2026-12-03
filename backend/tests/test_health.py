@@ -27,3 +27,17 @@ async def test_health_endpoint(client: AsyncClient):
     assert "providers" in data
     assert "gemini" in data["providers"]
 
+
+@pytest.mark.asyncio
+async def test_cors_preflight_allows_vercel_deployment(client: AsyncClient) -> None:
+    """Verify OPTIONS preflight allows the deployed NeuroRoute Vercel frontend."""
+    response = await client.options(
+        "/api/v1/system/settings",
+        headers={
+            "Origin": "https://neuro-route-mu.vercel.app",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers.get("access-control-allow-origin") == "https://neuro-route-mu.vercel.app"
+

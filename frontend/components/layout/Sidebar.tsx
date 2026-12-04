@@ -34,13 +34,13 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
   const { loading: isExecutingInBg } = usePlayground();
 
   return (
-    <aside className="w-64 h-screen bg-[#101115] border-r border-[#1e2026] flex flex-col justify-between py-6 px-4 select-none fixed left-0 top-0 z-40">
+    <aside className="w-64 h-screen bg-nr-surface border-r border-nr-subtle flex flex-col justify-between py-6 px-4 select-none fixed left-0 top-0 z-40 transition-colors duration-200">
       {/* Top: Brand Logo */}
       <div className="px-2">
         <Link href="/playground" className="block focus:outline-none" onClick={onClose}>
           <Logo size="md" />
         </Link>
-        <div className="mt-2 text-[11px] font-medium text-[#8b909a] tracking-wider uppercase px-1">
+        <div className="mt-2 text-[11px] font-medium text-nr-muted tracking-wider uppercase px-1">
           Adaptive Inference Engine
         </div>
       </div>
@@ -61,22 +61,22 @@ export function Sidebar({ onClose }: { onClose?: () => void }) {
               onClick={onClose}
               className={`flex items-center gap-3.5 px-3.5 py-3 rounded-2xl text-sm font-semibold transition-all duration-200 group ${
                 isActive
-                  ? "bg-[#181920] text-white shadow-inner border border-[#262833]"
-                  : "text-[#8b909a] hover:text-[#f4f5f8] hover:bg-[#14151a]"
+                  ? "bg-nr-subtle dark:bg-[#181920] text-nr-ink shadow-sm dark:shadow-inner border border-nr-border dark:border-[#262833]"
+                  : "text-nr-muted hover:text-nr-ink hover:bg-nr-canvas dark:hover:bg-[#14151a]"
               }`}
             >
               <div
                 className={`p-1.5 rounded-xl transition-colors ${
                   isActive
                     ? "bg-[#ff7a00]/15 text-[#ff7a00]"
-                    : "text-[#8b909a] group-hover:text-[#ff9900]"
+                    : "text-nr-muted group-hover:text-nr-accent"
                 }`}
               >
                 <Icon className="w-4 h-4" />
               </div>
               <span className="tracking-wide">{item.label}</span>
               {item.href === "/playground" && isExecutingInBg ? (
-                <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#ff7a00]/20 text-[#ff9933] border border-[#ff7a00]/40 animate-pulse">
+                <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#ff7a00]/15 text-nr-accent border border-[#ff7a00]/40 animate-pulse">
                   Running
                 </span>
               ) : (

@@ -35,6 +35,7 @@ import {
   ExecutionListItem,
 } from "@/lib/api";
 import { useSyncSubscription } from "@/lib/syncBus";
+import { useTheme } from "@/context/ThemeContext";
 
 const tierColors: Record<string, string> = {
   "Flash-Lite (L1)": "#ff7a00",
@@ -71,6 +72,7 @@ function generateSparklinePath(values: number[], width = 100, height = 25): stri
 }
 
 export default function OverviewPage() {
+  const { isDark } = useTheme();
   const [analytics, setAnalytics] = useState<AnalyticsSummary | null>(null);
   const [executions, setExecutions] = useState<ExecutionListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -151,18 +153,18 @@ export default function OverviewPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-nr-ink tracking-tight">
               Inference Dashboard
             </h1>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 dark:border-emerald-500/20 shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
               <span>Live Core • Auto-Sync</span>
             </div>
           </div>
-          <p className="text-sm text-[#8b909a] mt-1 font-medium">
+          <p className="text-sm text-nr-muted mt-1 font-medium">
             Real-time inference performance, routing telemetry, and live execution history.
             {lastUpdated && (
-              <span className="ml-2 text-xs text-[#555a64] font-mono">
+              <span className="ml-2 text-xs text-nr-faint font-mono">
                 Synced {lastUpdated.toLocaleTimeString()}
               </span>
             )}
@@ -173,7 +175,7 @@ export default function OverviewPage() {
           <button
             onClick={() => loadData(false)}
             disabled={isRefreshing}
-            className="p-2.5 rounded-2xl bg-[#16171c] border border-[#21232c] text-[#8b909a] hover:text-white hover:border-[#ff7a00]/40 transition-all disabled:opacity-50"
+            className="p-2.5 rounded-2xl bg-nr-surface border border-nr-border text-nr-muted hover:text-nr-ink hover:border-[#ff7a00]/40 transition-all disabled:opacity-50"
             title="Refresh live telemetry now"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin text-[#ff7a00]" : ""}`} />
@@ -192,16 +194,16 @@ export default function OverviewPage() {
       {syncError && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200"
+          className="rounded-2xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-900 dark:text-red-200"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
             <span className="truncate">{syncError}</span>
           </div>
           <button
             type="button"
             onClick={() => loadData(false)}
-            className="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 font-bold shrink-0"
+            className="px-3 py-1 rounded-xl bg-red-100 hover:bg-red-200 dark:bg-red-500/20 dark:hover:bg-red-500/30 border border-red-300 dark:border-red-500/30 font-bold shrink-0"
           >
             Retry
           </button>
@@ -211,24 +213,24 @@ export default function OverviewPage() {
       {/* Row 1: Quantro-Style 4 KPI Cards (100% DB Grounded) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Card 1: Total Inferences */}
-        <div className="relative rounded-3xl bg-[#131417] border border-[#23252f] p-5 shadow-2xl flex flex-col justify-between overflow-hidden group hover:border-[#ff7a00]/40 transition-colors">
+        <div className="relative rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl flex flex-col justify-between overflow-hidden group hover:border-[#ff7a00]/40 transition-colors">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-[#ff7a00]/20 flex items-center justify-center text-[#ffc837]">
+            <div className="w-10 h-10 rounded-2xl bg-[#ff7a00]/15 dark:bg-[#ff7a00]/20 flex items-center justify-center text-[#d97706] dark:text-[#ffc837]">
               <BarChart2 className="w-5 h-5" />
             </div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#ff7a00] bg-[#ff7a00]/10 px-2 py-0.5 rounded-full border border-[#ff7a00]/20">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-nr-accent bg-[#ff7a00]/10 px-2 py-0.5 rounded-full border border-[#ff7a00]/25">
               Live Core
             </span>
           </div>
 
           <div className="mt-4">
-            <div className="text-xs font-semibold text-[#8b909a] uppercase tracking-wider">
+            <div className="text-xs font-semibold text-nr-muted uppercase tracking-wider">
               Total Inferences
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-nr-ink mt-1 tracking-tight">
               {analytics?.total_executions ? analytics.total_executions.toLocaleString() : "0"}
             </div>
-            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-400">
+            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <ArrowUpRight className="w-3.5 h-3.5" />
               <span>
                 {analytics?.total_executions
@@ -253,24 +255,24 @@ export default function OverviewPage() {
         </div>
 
         {/* Card 2: Average Latency */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-5 shadow-lg flex flex-col justify-between hover:border-[#2d3039] transition-colors">
+        <div className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-5 shadow-md dark:shadow-lg flex flex-col justify-between hover:border-nr-strongBorder transition-colors">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-[#20222a] flex items-center justify-center text-[#ff7a00]">
+            <div className="w-10 h-10 rounded-2xl bg-nr-subtle flex items-center justify-center text-[#ff7a00]">
               <Clock className="w-5 h-5" />
             </div>
-            <span className="text-[11px] font-bold text-[#8b909a]">
+            <span className="text-[11px] font-bold text-nr-muted">
               P50: {analytics?.kpi_metrics?.p50_latency_ms ? `${Math.round(analytics.kpi_metrics.p50_latency_ms)}ms` : "Live"}
             </span>
           </div>
 
           <div className="mt-4">
-            <div className="text-xs font-semibold text-[#8b909a] uppercase tracking-wider">
+            <div className="text-xs font-semibold text-nr-muted uppercase tracking-wider">
               Average Latency
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-nr-ink mt-1 tracking-tight">
               {analytics?.avg_latency_ms ? `${Math.round(analytics.avg_latency_ms)} ms` : "0 ms"}
             </div>
-            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-400">
+            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <TrendingDown className="w-3.5 h-3.5" />
               <span>
                 {analytics?.kpi_metrics?.speedup_pct
@@ -295,12 +297,12 @@ export default function OverviewPage() {
         </div>
 
         {/* Card 3: Average Cost / Request */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-5 shadow-lg flex flex-col justify-between hover:border-[#2d3039] transition-colors">
+        <div className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-5 shadow-md dark:shadow-lg flex flex-col justify-between hover:border-nr-strongBorder transition-colors">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-[#20222a] flex items-center justify-center text-emerald-400">
+            <div className="w-10 h-10 rounded-2xl bg-nr-subtle flex items-center justify-center text-emerald-600 dark:text-emerald-400">
               <Zap className="w-5 h-5" />
             </div>
-            <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
               {analytics?.kpi_metrics?.cost_savings_pct
                 ? `${analytics.kpi_metrics.cost_savings_pct}% Cheaper`
                 : "Cost Optimized"}
@@ -308,15 +310,15 @@ export default function OverviewPage() {
           </div>
 
           <div className="mt-4">
-            <div className="text-xs font-semibold text-[#8b909a] uppercase tracking-wider">
+            <div className="text-xs font-semibold text-nr-muted uppercase tracking-wider">
               Avg Cost / Request
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-nr-ink mt-1 tracking-tight">
               {analytics?.total_cost_usd && analytics.total_executions
                 ? `$${(analytics.total_cost_usd / analytics.total_executions).toFixed(6)}`
                 : "$0.000000"}
             </div>
-            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-400">
+            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <TrendingDown className="w-3.5 h-3.5" />
               <span>
                 {analytics?.cache_stats?.cache_hits
@@ -341,26 +343,26 @@ export default function OverviewPage() {
         </div>
 
         {/* Card 4: Quality & Confidence */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-5 shadow-lg flex flex-col justify-between hover:border-[#2d3039] transition-colors">
+        <div className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-5 shadow-md dark:shadow-lg flex flex-col justify-between hover:border-nr-strongBorder transition-colors">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-2xl bg-[#20222a] flex items-center justify-center text-purple-400">
+            <div className="w-10 h-10 rounded-2xl bg-nr-subtle flex items-center justify-center text-purple-600 dark:text-purple-400">
               <ShieldCheck className="w-5 h-5" />
             </div>
-            <span className="text-[11px] font-bold text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full">
+            <span className="text-[11px] font-bold text-purple-700 dark:text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full">
               Verified
             </span>
           </div>
 
           <div className="mt-4">
-            <div className="text-xs font-semibold text-[#8b909a] uppercase tracking-wider">
+            <div className="text-xs font-semibold text-nr-muted uppercase tracking-wider">
               Composite Confidence
             </div>
-            <div className="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight">
+            <div className="text-2xl sm:text-3xl font-black text-nr-ink mt-1 tracking-tight">
               {analytics?.avg_confidence
                 ? `${(analytics.avg_confidence * 100).toFixed(1)}%`
                 : "100.0%"}
             </div>
-            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-400">
+            <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
               <ArrowUpRight className="w-3.5 h-3.5" />
               <span>Multi-signal validated</span>
             </div>
@@ -383,32 +385,32 @@ export default function OverviewPage() {
       {/* Row 2: Charts (Real Chronological Telemetry + Live Routing Breakdown) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Telemetry Trends Area Chart (66% width) */}
-        <div className="lg:col-span-2 rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-xl">
+        <div className="lg:col-span-2 rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-white tracking-wide">
+                <h2 className="text-lg font-bold text-nr-ink tracking-wide">
                   Inference Activity & Telemetry
                 </h2>
                 {timelineData.length > 0 && (
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">
                     {timelineData.length} live records
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#8b909a] mt-0.5">
+              <p className="text-xs text-nr-muted mt-0.5">
                 Real-time chronological response times and expenditure patterns from Supabase DB
               </p>
             </div>
 
             {/* Metric Toggle Buttons */}
-            <div className="flex items-center p-1 rounded-2xl bg-[#111215] border border-[#21232c] self-start sm:self-auto">
+            <div className="flex items-center p-1 rounded-2xl bg-nr-subtle border border-nr-border self-start sm:self-auto">
               <button
                 onClick={() => setActiveMetric("latency")}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   activeMetric === "latency"
                     ? "bg-[#ff7a00] text-white shadow-md"
-                    : "text-[#8b909a] hover:text-white"
+                    : "text-nr-muted hover:text-nr-ink"
                 }`}
               >
                 Latency (ms)
@@ -418,7 +420,7 @@ export default function OverviewPage() {
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
                   activeMetric === "cost"
                     ? "bg-[#ff7a00] text-white shadow-md"
-                    : "text-[#8b909a] hover:text-white"
+                    : "text-nr-muted hover:text-nr-ink"
                 }`}
               >
                 Cost ($)
@@ -437,9 +439,15 @@ export default function OverviewPage() {
                       <stop offset="95%" stopColor="#ff7a00" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="time" stroke="#555a64" fontSize={11} tickLine={false} axisLine={false} />
+                  <XAxis
+                    dataKey="time"
+                    stroke={isDark ? "#555a64" : "#8e897f"}
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                  />
                   <YAxis
-                    stroke="#555a64"
+                    stroke={isDark ? "#555a64" : "#8e897f"}
                     fontSize={11}
                     tickLine={false}
                     axisLine={false}
@@ -449,11 +457,13 @@ export default function OverviewPage() {
                   />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: "#131417",
-                      borderColor: "#262832",
+                      backgroundColor: isDark ? "#131417" : "#ffffff",
+                      borderColor: isDark ? "#262832" : "#ddd7cb",
                       borderRadius: "16px",
-                      boxShadow: "0 10px 25px rgba(0,0,0,0.5)",
-                      color: "#ffffff",
+                      boxShadow: isDark
+                        ? "0 10px 25px rgba(0,0,0,0.5)"
+                        : "0 10px 25px rgba(23,22,20,0.1)",
+                      color: isDark ? "#ffffff" : "#171614",
                       fontSize: "12px",
                     }}
                     formatter={(val: any) => [
@@ -476,29 +486,29 @@ export default function OverviewPage() {
                 </AreaChart>
               </ResponsiveContainer>
             ) : mounted ? (
-              <div className="flex flex-col items-center justify-center gap-2 text-center text-[#8b909a]">
-                <Layers className="w-8 h-8 text-[#262833]" />
-                <p className="text-xs font-semibold text-[#8b909a]">No historical executions found yet</p>
-                <Link href="/playground" className="text-xs text-[#ff7a00] hover:underline font-bold">
+              <div className="flex flex-col items-center justify-center gap-2 text-center text-nr-muted">
+                <Layers className="w-8 h-8 text-nr-strongBorder" />
+                <p className="text-xs font-semibold text-nr-muted">No historical executions found yet</p>
+                <Link href="/playground" className="text-xs text-nr-accent hover:underline font-bold">
                   Run a query in Adaptive Playground to populate telemetry →
                 </Link>
               </div>
             ) : (
-              <div className="text-xs text-[#8b909a] font-mono animate-pulse">Initializing Live Telemetry...</div>
+              <div className="text-xs text-nr-muted font-mono animate-pulse">Initializing Live Telemetry...</div>
             )}
           </div>
         </div>
 
         {/* Right: Live Routing Breakdown Donut Chart (33% width) */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white tracking-wide">
+              <h2 className="text-lg font-bold text-nr-ink tracking-wide">
                 Routing Breakdown
               </h2>
-              <span className="text-[11px] font-bold text-[#8b909a]">By Real Tier</span>
+              <span className="text-[11px] font-bold text-nr-muted">By Real Tier</span>
             </div>
-            <p className="text-xs text-[#8b909a] mt-0.5">
+            <p className="text-xs text-nr-muted mt-0.5">
               Live proportion of dynamic execution pathways
             </p>
           </div>
@@ -529,32 +539,32 @@ export default function OverviewPage() {
                 </ResponsiveContainer>
                 {topTier && (
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                    <span className="text-[11px] text-[#8b909a] font-medium uppercase tracking-wider truncate max-w-[100px] text-center">
+                    <span className="text-[11px] text-nr-muted font-medium uppercase tracking-wider truncate max-w-[100px] text-center">
                       {topTier.tier}
                     </span>
-                    <span className="text-xl font-black text-white">{topTier.value}%</span>
+                    <span className="text-xl font-black text-nr-ink">{topTier.value}%</span>
                   </div>
                 )}
               </>
             ) : mounted ? (
-              <div className="text-xs text-[#8b909a] font-mono text-center">No route data yet</div>
+              <div className="text-xs text-nr-muted font-mono text-center">No route data yet</div>
             ) : (
-              <div className="text-xs text-[#8b909a] font-mono animate-pulse">Computing Distribution...</div>
+              <div className="text-xs text-nr-muted font-mono animate-pulse">Computing Distribution...</div>
             )}
           </div>
 
           {/* Dynamic Legend Items from Database */}
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#1f2128]">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-nr-subtleBorder">
             {routingData.map((item, idx) => (
               <div key={item.name} className="flex items-center gap-2">
                 <span
                   className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                   style={{ backgroundColor: tierColors[item.name] || defaultColors[idx % defaultColors.length] }}
                 />
-                <span className="text-xs text-[#8b909a] truncate" title={item.name}>
+                <span className="text-xs text-nr-muted truncate" title={item.name}>
                   {item.name.replace(/ \(.*\)/, "")}
                 </span>
-                <span className="text-xs font-bold text-white ml-auto">{item.value}%</span>
+                <span className="text-xs font-bold text-nr-ink ml-auto">{item.value}%</span>
               </div>
             ))}
           </div>
@@ -564,20 +574,20 @@ export default function OverviewPage() {
       {/* Row 3: Recent Activity Table + Real Tool Ecosystem Breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Recent Executions Table (66% width) */}
-        <div className="lg:col-span-2 rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-xl">
+        <div className="lg:col-span-2 rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-xl">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h2 className="text-lg font-bold text-white tracking-wide">
+              <h2 className="text-lg font-bold text-nr-ink tracking-wide">
                 Recent Executions
               </h2>
-              <p className="text-xs text-[#8b909a] mt-0.5">
+              <p className="text-xs text-nr-muted mt-0.5">
                 Latest prompt intake, dynamic routing, and termination states from DB
               </p>
             </div>
 
             <Link
               href="/history"
-              className="text-xs font-bold text-[#ff7a00] hover:text-[#ff9e00] flex items-center gap-1 transition-colors"
+              className="text-xs font-bold text-nr-accent hover:text-[#ff7a00] flex items-center gap-1 transition-colors"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -588,7 +598,7 @@ export default function OverviewPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="text-[#8b909a] border-b border-[#21232c] pb-2 font-bold uppercase tracking-wider">
+                <tr className="text-nr-muted border-b border-nr-border pb-2 font-bold uppercase tracking-wider">
                   <th className="pb-3 pl-2">Prompt Snippet</th>
                   <th className="pb-3">Task Type</th>
                   <th className="pb-3">Strategy</th>
@@ -597,35 +607,35 @@ export default function OverviewPage() {
                   <th className="pb-3 pr-2 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1e2026]/50">
+              <tbody className="divide-y divide-nr-subtleBorder/70">
                 {executions.length > 0 ? (
                   executions.map((exec) => (
-                    <tr key={exec.execution_id} className="hover:bg-[#1a1c22] transition-colors group">
-                      <td className="py-3.5 pl-2 font-medium text-white max-w-[220px] truncate">
+                    <tr key={exec.execution_id} className="hover:bg-nr-subtle transition-colors group">
+                      <td className="py-3.5 pl-2 font-medium text-nr-ink max-w-[220px] truncate">
                         <Link href={`/graphs?id=${exec.execution_id}`} className="hover:text-[#ff7a00] transition-colors">
                           {exec.prompt_snippet || "Query payload..."}
                         </Link>
                       </td>
-                      <td className="py-3.5 text-[#8b909a] capitalize">
+                      <td className="py-3.5 text-nr-muted capitalize">
                         {exec.task_type || "factual"}
                       </td>
-                      <td className="py-3.5 text-xs text-[#c5c8d1] font-mono">
+                      <td className="py-3.5 text-xs text-nr-secondary font-mono">
                         {exec.strategy ? exec.strategy.replace(/_/g, " ") : "DYNAMIC"}
                       </td>
-                      <td className="py-3.5 text-white font-mono">
+                      <td className="py-3.5 text-nr-ink font-mono">
                         {exec.latency_ms ? `${Math.round(exec.latency_ms)}ms` : "0ms"}
                       </td>
-                      <td className="py-3.5 text-emerald-400 font-mono">
+                      <td className="py-3.5 text-emerald-700 dark:text-emerald-400 font-mono">
                         {exec.cost_usd ? `$${exec.cost_usd.toFixed(6)}` : "$0.000000"}
                       </td>
                       <td className="py-3.5 pr-2 text-right">
                         <span
                           className={`inline-block px-2.5 py-1 rounded-full text-[10px] font-bold ${
                             exec.status === "COMPLETED"
-                              ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 dark:border-emerald-500/20"
                               : exec.status === "ESCALATED"
-                              ? "bg-purple-500/10 text-purple-400 border border-purple-500/20"
-                              : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                              ? "bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/25 dark:border-purple-500/20"
+                              : "bg-amber-500/10 text-amber-800 dark:text-amber-400 border border-amber-500/30 dark:border-amber-500/20"
                           }`}
                         >
                           {exec.status || "COMPLETED"}
@@ -635,16 +645,16 @@ export default function OverviewPage() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="py-12 text-center text-[#8b909a]">
+                    <td colSpan={6} className="py-12 text-center text-nr-muted">
                       <div className="flex flex-col items-center justify-center gap-2">
-                        <Layers className="w-8 h-8 text-[#2a2d39]" />
-                        <p className="text-sm font-semibold text-white">No historical executions recorded</p>
-                        <p className="text-xs text-[#8b909a]">
+                        <Layers className="w-8 h-8 text-nr-strongBorder" />
+                        <p className="text-sm font-semibold text-nr-ink">No historical executions recorded</p>
+                        <p className="text-xs text-nr-muted">
                           Run a query in the Adaptive Playground to begin real-time tracing.
                         </p>
                         <Link
                           href="/playground"
-                          className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#ff7a00] hover:underline"
+                          className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-nr-accent hover:underline"
                         >
                           <span>Open Adaptive Playground</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -659,15 +669,15 @@ export default function OverviewPage() {
         </div>
 
         {/* Right: Real Measured Computational Tool Ecosystem (33% width) */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white tracking-wide">
+              <h2 className="text-lg font-bold text-nr-ink tracking-wide">
                 Tool Ecosystem
               </h2>
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             </div>
-            <p className="text-xs text-[#8b909a] mt-0.5">
+            <p className="text-xs text-nr-muted mt-0.5">
               Live measured latency and invocation counts from DB
             </p>
           </div>
@@ -676,35 +686,35 @@ export default function OverviewPage() {
             {toolsList.map((tool) => (
               <div
                 key={tool.id}
-                className="p-3.5 rounded-2xl bg-[#121317] border border-[#1f2128] flex items-center justify-between hover:border-[#2b2e38] transition-colors"
+                className="p-3.5 rounded-2xl bg-nr-subtle border border-nr-border flex items-center justify-between hover:border-nr-strongBorder transition-colors"
               >
                 <div className="flex items-center gap-3">
                   <div
                     className="w-8 h-8 rounded-xl flex items-center justify-center font-mono font-bold text-xs"
                     style={{
-                      backgroundColor: `${tool.color}25`,
+                      backgroundColor: `${tool.color}22`,
                       color: tool.color,
                     }}
                   >
                     {tool.tag}
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-nr-ink flex items-center gap-1.5">
                       <span>{tool.name}</span>
                       {tool.call_count > 0 && (
-                        <span className="text-[10px] font-normal text-[#8b909a]">
+                        <span className="text-[10px] font-normal text-nr-muted">
                           ({tool.call_count} calls)
                         </span>
                       )}
                     </div>
-                    <div className="text-[10px] text-[#8b909a]">{tool.sub}</div>
+                    <div className="text-[10px] text-nr-muted">{tool.sub}</div>
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-xs font-mono text-emerald-400 font-bold">
+                  <div className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold">
                     {tool.avg_latency_ms ? `${tool.avg_latency_ms}ms` : "0.5ms"}
                   </div>
-                  <div className="text-[9px] font-semibold uppercase tracking-wider text-[#555a64]">
+                  <div className="text-[9px] font-semibold uppercase tracking-wider text-nr-faint">
                     {tool.status}
                   </div>
                 </div>
@@ -714,7 +724,7 @@ export default function OverviewPage() {
 
           <Link
             href="/models-tools"
-            className="text-xs font-bold text-[#ff7a00] hover:text-[#ff9e00] flex items-center justify-between pt-2 border-t border-[#1f2128] transition-colors"
+            className="text-xs font-bold text-nr-accent hover:text-[#ff7a00] flex items-center justify-between pt-2 border-t border-nr-subtleBorder transition-colors"
           >
             <span>Inspect Full Tool Registry</span>
             <ArrowRight className="w-3.5 h-3.5" />

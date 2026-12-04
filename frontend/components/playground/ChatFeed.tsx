@@ -63,7 +63,7 @@ export function ChatFeed({
           }`}
         >
           {msg.role === "assistant" && (
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1c1d24] to-[#121317] border border-[#2d3039] flex items-center justify-center shrink-0 mt-0.5 shadow-md p-1.5">
+            <div className="w-8 h-8 rounded-xl bg-nr-subtle dark:bg-gradient-to-br dark:from-[#1c1d24] dark:to-[#121317] border border-nr-strongBorder flex items-center justify-center shrink-0 mt-0.5 shadow-sm dark:shadow-md p-1.5">
               <Image
                 src="/logo.png"
                 alt="NeuroRoute Logo"
@@ -81,24 +81,24 @@ export function ChatFeed({
                 : "max-w-[85%] sm:max-w-[80%]"
             } ${
               msg.role === "user"
-                ? "bg-[#20222a] border border-[#2d3039] text-[#f4f5f8] rounded-tr-sm shadow-md"
-                : "bg-[#101115] border border-[#21232c] text-[#f4f5f8] rounded-tl-sm shadow-inner"
+                ? "bg-nr-user border border-nr-strongBorder text-nr-ink rounded-tr-sm shadow-sm dark:shadow-md"
+                : "bg-nr-subtle border border-nr-border text-nr-body rounded-tl-sm shadow-sm dark:shadow-inner"
             }`}
           >
             {msg.role === "assistant" && (
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#1b1d24]">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-white tracking-wide">
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-nr-subtleBorder">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold text-nr-ink tracking-wide">
                     NeuroRoute AI
                   </span>
                   {msg.telemetry?.consensus_result?.active ? (
-                    <span className="text-[10px] font-bold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-400/30 flex items-center gap-1">
-                      <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+                    <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-400/30 flex items-center gap-1">
+                      <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                       Consensus · {Math.round((msg.telemetry.consensus_result.agreement_score || 0.85) * 100)}% Agreement
                     </span>
                   ) : msg.telemetry?.cache_hit ? (
-                    <span className="text-[10px] font-bold text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-400/30 flex items-center gap-1">
-                      <Zap className="w-2.5 h-2.5 text-emerald-400" />
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-400/30 flex items-center gap-1">
+                      <Zap className="w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400" />
                       KV-Cache (
                       {msg.telemetry.cache_type === "exact"
                         ? "Exact"
@@ -106,24 +106,24 @@ export function ChatFeed({
                       · $0.00)
                     </span>
                   ) : msg.telemetry?.provider_mode === "live_groq_lpu" ? (
-                    <span className="text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-500/20 flex items-center gap-1">
+                    <span className="text-[10px] font-bold text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-500/10 px-2 py-0.5 rounded-full border border-cyan-200 dark:border-cyan-500/20 flex items-center gap-1">
                       <Zap className="w-2.5 h-2.5" />
                       Live Groq LPU
                     </span>
                   ) : msg.telemetry?.provider_mode === "autonomous_fallback" ? (
-                    <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 flex items-center gap-1">
+                    <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/20 flex items-center gap-1">
                       <ShieldAlert className="w-2.5 h-2.5" />
                       Autonomous Engine
                     </span>
                   ) : msg.telemetry?.selected_components?.some((c) =>
                       c.toLowerCase().includes("calculator")
                     ) ? (
-                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/20 flex items-center gap-1">
                       <CheckCircle2 className="w-2.5 h-2.5" />
                       AST Calculator
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 flex items-center gap-1">
+                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-500/20 flex items-center gap-1">
                       <Sparkles className="w-2.5 h-2.5 text-[#ff7a00]" />
                       Live Gemini API
                     </span>
@@ -139,9 +139,9 @@ export function ChatFeed({
                           .join(", ")} in ${(
                           msg.telemetry.redaction_telemetry.sources || ["prompt"]
                         ).join(", ")}`}
-                        className="text-[10px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/25 flex items-center gap-1"
+                        className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-500/25 flex items-center gap-1"
                       >
-                        <ShieldCheck className="w-2.5 h-2.5 text-amber-400" />
+                        <ShieldCheck className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                         Redacted {msg.telemetry.redaction_telemetry.redacted_count}{" "}
                         {msg.telemetry.redaction_telemetry.redacted_count === 1
                           ? "secret"
@@ -152,11 +152,11 @@ export function ChatFeed({
 
                 <button
                   onClick={() => handleCopy(msg.content, msg.id)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity text-[#8b909a] hover:text-white p-1"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity text-nr-muted hover:text-nr-ink p-1"
                   title="Copy message"
                 >
                   {copiedId === msg.id ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" />
                   )}
@@ -184,26 +184,26 @@ export function ChatFeed({
                         <span
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono font-medium ${
                             isImg
-                              ? "bg-pink-500/10 border-pink-500/30 text-pink-300"
+                              ? "bg-pink-50 dark:bg-pink-500/10 border-pink-200 dark:border-pink-500/30 text-pink-700 dark:text-pink-300"
                               : isAud
-                              ? "bg-cyan-500/10 border-cyan-500/30 text-cyan-300"
+                              ? "bg-cyan-50 dark:bg-cyan-500/10 border-cyan-200 dark:border-cyan-500/30 text-cyan-700 dark:text-cyan-300"
                               : isPdf
-                              ? "bg-red-500/10 border-red-500/25 text-red-400"
+                              ? "bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/25 text-red-700 dark:text-red-400"
                               : isExcel
-                              ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-400"
-                              : "bg-[#16171c] border-[#2d3039] text-[#ff9900]"
+                              ? "bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-400"
+                              : "bg-nr-surface border-nr-strongBorder text-nr-accent"
                           }`}
                         >
                           {isImg ? (
-                            <ImageIcon className="w-3.5 h-3.5 text-pink-400" />
+                            <ImageIcon className="w-3.5 h-3.5 text-pink-600 dark:text-pink-400" />
                           ) : isAud ? (
-                            <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+                            <Volume2 className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                           ) : isPdf ? (
-                            <FileText className="w-3.5 h-3.5 text-red-400" />
+                            <FileText className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                           ) : isExcel ? (
-                            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <FileText className="w-3.5 h-3.5 text-[#ff9900]" />
+                            <FileText className="w-3.5 h-3.5 text-nr-accent" />
                           )}
                           <span>{att.filename}</span>
                         </span>
@@ -211,7 +211,7 @@ export function ChatFeed({
                           <img
                             src={att.content}
                             alt={att.filename}
-                            className="max-h-44 rounded-xl border border-[#2d3039] object-contain bg-[#0d0e12]"
+                            className="max-h-44 rounded-xl border border-nr-strongBorder object-contain bg-nr-surface dark:bg-[#0d0e12]"
                           />
                         )}
                         {isAud && att.content && (
@@ -231,8 +231,8 @@ export function ChatFeed({
                   <span className="inline-block w-2 h-4 ml-1 align-middle bg-[#ff7a00] animate-pulse rounded-sm" />
                 )}
                 {msg.telemetry?.consensus_result?.active && !msg.isStreaming && (
-                  <details className="mt-3 rounded-xl bg-[#14151b] border border-amber-500/25 p-2.5 text-[11px]">
-                    <summary className="cursor-pointer font-bold text-amber-300 select-none flex items-center justify-between">
+                  <details className="mt-3 rounded-xl bg-nr-surface dark:bg-[#14151b] border border-amber-200 dark:border-amber-500/25 p-2.5 text-[11px]">
+                    <summary className="cursor-pointer font-bold text-amber-800 dark:text-amber-300 select-none flex items-center justify-between">
                       <span>
                         Inspect Swarm Debate ({msg.telemetry.consensus_result.candidates?.length || 2} Agents ·{" "}
                         {Math.round((msg.telemetry.consensus_result.agreement_score || 0.85) * 100)}% Agreement)
@@ -240,8 +240,8 @@ export function ChatFeed({
                     </summary>
                     <div className="mt-2.5 space-y-2">
                       {msg.telemetry.consensus_result.contradictions?.length > 0 && (
-                        <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-200">
-                          <strong className="block text-[10px] uppercase tracking-wider text-amber-300 mb-0.5">
+                        <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-200">
+                          <strong className="block text-[10px] uppercase tracking-wider text-amber-900 dark:text-amber-300 mb-0.5">
                             Contradictions Resolved by Arbiter
                           </strong>
                           <ul className="list-disc pl-4 space-y-0.5">
@@ -253,13 +253,13 @@ export function ChatFeed({
                       )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {(msg.telemetry.consensus_result.candidates || []).map((cand, i) => (
-                          <div key={i} className="p-2 rounded-lg bg-[#0d0e12] border border-[#232530] space-y-1">
+                          <div key={i} className="p-2 rounded-lg bg-nr-subtle dark:bg-[#0d0e12] border border-nr-border space-y-1">
                             <div className="flex items-center justify-between text-[10px] font-mono">
-                              <span className="font-bold text-white">{cand.agent}</span>
-                              <span className="text-[#8b909a]">{Math.round(cand.latency_ms)}ms</span>
+                              <span className="font-bold text-nr-ink">{cand.agent}</span>
+                              <span className="text-nr-muted">{Math.round(cand.latency_ms)}ms</span>
                             </div>
-                            <div className="text-[10px] font-mono text-[#ff9900] truncate">{cand.model_name}</div>
-                            <p className="text-[10.5px] text-[#a4a9b5] line-clamp-4">{cand.preview}</p>
+                            <div className="text-[10px] font-mono text-nr-accent truncate">{cand.model_name}</div>
+                            <p className="text-[10.5px] text-nr-secondary line-clamp-4">{cand.preview}</p>
                           </div>
                         ))}
                       </div>
@@ -268,28 +268,28 @@ export function ChatFeed({
                 )}
               </>
             ) : (
-              <div className="whitespace-pre-wrap leading-relaxed text-[13.5px] text-[#f4f5f8]">
+              <div className="whitespace-pre-wrap leading-relaxed text-[13.5px] text-nr-ink">
                 {msg.content}
               </div>
             )}
 
             {msg.telemetry?.fallback_triggered ? (
-              <div className="mt-2.5 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex items-start gap-2">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+              <div className="mt-2.5 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                 <div className="space-y-0.5">
-                  <div className="font-bold text-amber-300">
+                  <div className="font-bold text-amber-900 dark:text-amber-300">
                     Automatic Failover: {msg.telemetry.intended_model || "gemini-3.6-flash"} →{" "}
                     {msg.telemetry.selected_components?.find(
                       (c) => c.includes("gemini") || c.includes("gpt-oss")
                     ) || "fallback model"}
                   </div>
-                  <div className="text-amber-200/85">
+                  <div className="text-amber-700 dark:text-amber-200/85">
                     {msg.telemetry.fallback_reason || msg.telemetry.auth_notice}
                   </div>
                 </div>
               </div>
             ) : msg.telemetry?.auth_notice ? (
-              <div className="mt-2.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-300 flex items-start gap-1.5">
+              <div className="mt-2.5 p-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-1.5">
                 <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                 <span>{msg.telemetry.auth_notice}</span>
               </div>
@@ -297,10 +297,10 @@ export function ChatFeed({
 
             {msg.telemetry?.persisted === false && (
               <div
-                className="mt-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-300 flex items-start gap-1.5"
+                className="mt-2 p-2 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/25 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-1.5"
                 title={msg.telemetry.persistence_error || undefined}
               >
-                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
                 <span>
                   Trace not saved to database — Execution History is currently unavailable.
                   {msg.telemetry.persistence_error ? ` (${msg.telemetry.persistence_error})` : ""}
@@ -308,7 +308,7 @@ export function ChatFeed({
               </div>
             )}
 
-            <div className="mt-2 pt-2 border-t border-[#1e2028]/70 flex items-center justify-between gap-2">
+            <div className="mt-2 pt-2 border-t border-nr-subtleBorder flex items-center justify-between gap-2">
               {msg.role === "assistant" && msg.telemetry?.execution_id && !msg.isStreaming ? (
                 <div className="flex items-center gap-1.5">
                   <button
@@ -317,8 +317,8 @@ export function ChatFeed({
                     title="Accurate answer & optimal route (+Bandit Reward)"
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer border ${
                       msg.telemetry.user_rating === 1
-                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                        : "bg-[#14151b] text-[#8b909a] border-[#242632] hover:text-emerald-300 hover:border-emerald-500/30"
+                        ? "bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-500/40"
+                        : "bg-nr-surface text-nr-muted border-nr-border hover:text-emerald-700 dark:hover:text-emerald-300 hover:border-emerald-400/50"
                     }`}
                   >
                     <ThumbsUp className="w-3 h-3" />
@@ -330,15 +330,15 @@ export function ChatFeed({
                     title="Poor route or inaccurate answer (penalize arm prior)"
                     className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10.5px] font-semibold transition-all cursor-pointer border ${
                       msg.telemetry.user_rating === -1
-                        ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                        : "bg-[#14151b] text-[#8b909a] border-[#242632] hover:text-rose-300 hover:border-rose-500/30"
+                        ? "bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-500/40"
+                        : "bg-nr-surface text-nr-muted border-nr-border hover:text-rose-700 dark:hover:text-rose-300 hover:border-rose-400/50"
                     }`}
                   >
                     <ThumbsDown className="w-3 h-3" />
                     <span>{msg.telemetry.user_rating === -1 ? "Flagged Poor" : ""}</span>
                   </button>
                   {typeof msg.telemetry.bandit_reward === "number" && (
-                    <span className="text-[10px] font-mono text-[#ff9900] ml-1">
+                    <span className="text-[10px] font-mono text-nr-accent ml-1">
                       R={msg.telemetry.bandit_reward.toFixed(2)}
                     </span>
                   )}
@@ -349,7 +349,7 @@ export function ChatFeed({
 
               <div
                 suppressHydrationWarning
-                className="text-[10px] text-[#6b7280] font-mono"
+                className="text-[10px] text-nr-faint font-mono"
               >
                 {msg.timestamp}
               </div>
@@ -360,7 +360,7 @@ export function ChatFeed({
 
       {loading && !messages.some((m) => m.isStreaming) && (
         <div className="flex items-start gap-3">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#1c1d24] to-[#121317] border border-[#ff7a00]/40 flex items-center justify-center shrink-0 mt-0.5 shadow-[0_0_15px_rgba(255,122,0,0.2)] p-1.5">
+          <div className="w-8 h-8 rounded-xl bg-nr-subtle dark:bg-gradient-to-br dark:from-[#1c1d24] dark:to-[#121317] border border-[#ff7a00]/40 flex items-center justify-center shrink-0 mt-0.5 shadow-[0_0_15px_rgba(255,122,0,0.2)] p-1.5">
             <Image
               src="/logo.png"
               alt="NeuroRoute AI Thinking"
@@ -369,18 +369,18 @@ export function ChatFeed({
               className="w-full h-full object-contain animate-pulse drop-shadow-[0_2px_8px_rgba(255,122,0,0.5)]"
             />
           </div>
-          <div className="bg-[#101115] border border-[#21232c] text-[#f4f5f8] rounded-2xl rounded-tl-sm p-4 max-w-[80%] space-y-2">
+          <div className="bg-nr-subtle border border-nr-border text-nr-body rounded-2xl rounded-tl-sm p-4 max-w-[80%] space-y-2">
             <div className="flex items-center gap-2">
               <div className="flex gap-1">
                 <span className="w-2 h-2 rounded-full bg-[#ff7a00] animate-bounce" style={{ animationDelay: "0ms" }} />
                 <span className="w-2 h-2 rounded-full bg-[#ff7a00] animate-bounce" style={{ animationDelay: "150ms" }} />
                 <span className="w-2 h-2 rounded-full bg-[#ff7a00] animate-bounce" style={{ animationDelay: "300ms" }} />
               </div>
-              <span className="text-xs font-semibold text-[#c5c8d1]">
+              <span className="text-xs font-semibold text-nr-secondary">
                 Analyzing query & routing across models...
               </span>
             </div>
-            <div className="text-[11px] text-[#8b909a] font-mono">
+            <div className="text-[11px] text-nr-muted font-mono">
               Evaluating SLA latency, complexity heuristics & budget allocation
             </div>
           </div>

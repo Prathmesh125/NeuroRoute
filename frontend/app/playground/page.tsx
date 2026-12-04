@@ -156,17 +156,17 @@ export default function PlaygroundPage() {
   return (
     <div className="space-y-6 pb-12">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-nr-ink tracking-tight">
           Adaptive Playground
         </h1>
-        <p className="text-sm text-[#8b909a] mt-1 font-medium">
+        <p className="text-sm text-nr-muted mt-1 font-medium">
           Test real-time dynamic routing, multi-tool offloading, verification, and live SSE execution tracing.
         </p>
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-start gap-6 lg:gap-0 relative">
         <div className="w-full lg:flex-1 min-w-0 space-y-4 transition-all duration-300 ease-in-out relative">
-          <div className="rounded-3xl bg-[#16171c] border border-[#1e2026] flex flex-col h-[640px] sm:h-[670px] xl:h-[700px] shadow-2xl relative">
+          <div className="rounded-3xl bg-nr-surface border border-nr-subtleBorder flex flex-col h-[640px] sm:h-[670px] xl:h-[700px] shadow-md dark:shadow-2xl relative">
             {isFlowCollapsed && (
               <button
                 type="button"
@@ -175,12 +175,12 @@ export default function PlaygroundPage() {
                 aria-controls="execution-flow-panel"
                 aria-label="Open Live Execution and Routing Flow"
                 title="Open Live Execution & Routing Flow"
-                className="hidden lg:flex absolute -right-3.5 top-6 z-20 w-7 h-11 rounded-full bg-[#1b1c22] hover:bg-[#23252e] border border-[#2d303c] hover:border-[#ff7a00]/70 text-[#c5c8d1] hover:text-white shadow-[0_4px_16px_rgba(0,0,0,0.55)] flex-col items-center justify-center gap-0.5 transition-all cursor-pointer group"
+                className="hidden lg:flex absolute -right-3.5 top-6 z-20 w-7 h-11 rounded-full bg-nr-surface hover:bg-nr-subtle border border-nr-strongBorder hover:border-[#ff7a00]/70 text-nr-secondary hover:text-nr-ink shadow-md dark:shadow-[0_4px_16px_rgba(0,0,0,0.55)] flex-col items-center justify-center gap-0.5 transition-all cursor-pointer group"
               >
                 {(loading || result) && (
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      loading ? "bg-[#ff7a00] animate-ping" : "bg-emerald-400"
+                      loading ? "bg-[#ff7a00] animate-ping" : "bg-emerald-500 dark:bg-emerald-400"
                     }`}
                   />
                 )}
@@ -188,18 +188,18 @@ export default function PlaygroundPage() {
               </button>
             )}
 
-            <div className="px-5 py-2.5 border-b border-[#21232c] flex flex-wrap items-center justify-between gap-2 bg-[#121318]/80 backdrop-blur-sm shrink-0 rounded-t-3xl">
+            <div className="px-5 py-2.5 border-b border-nr-border flex flex-wrap items-center justify-between gap-2 bg-nr-subtle/80 dark:bg-[#121318]/80 backdrop-blur-sm shrink-0 rounded-t-3xl">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[11px] font-bold text-[#8b909a] tracking-wide">
+                <span className="text-[11px] font-bold text-nr-muted tracking-wide">
                   Active Session ({messages.length} {messages.length === 1 ? "message" : "messages"})
                 </span>
                 {(result?.memory_turn_count || messages.length > 2) && (
                   <span
                     className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                       result?.memory_compacted
-                        ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
-                        : "bg-[#1a1c24] text-[#8b909a] border-[#262934]"
+                        ? "bg-purple-500/10 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30"
+                        : "bg-nr-surface text-nr-muted border-nr-border"
                     }`}
                     title="Multi-turn session memory tracks prior messages and uploaded file extractions"
                   >
@@ -216,8 +216,8 @@ export default function PlaygroundPage() {
                   title="Toggle persistent pgvector Workspace Knowledge Base grounding for queries"
                   className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
                     useWorkspaceDocs
-                      ? "bg-[#ff7a00]/20 text-[#ffb066] border-[#ff7a00]/50 shadow-[0_0_12px_rgba(255,122,0,0.2)]"
-                      : "bg-[#16171d] text-[#9da3af] border-[#262834] hover:text-white hover:border-[#373a48]"
+                      ? "bg-[#ff7a00]/15 dark:bg-[#ff7a00]/20 text-nr-accent dark:text-[#ffb066] border-[#ff7a00]/50 shadow-[0_0_12px_rgba(255,122,0,0.16)]"
+                      : "bg-nr-surface text-nr-muted border-nr-border hover:text-nr-ink hover:border-nr-strongBorder"
                   }`}
                 >
                   <Database className="w-3 h-3" />
@@ -229,7 +229,7 @@ export default function PlaygroundPage() {
                     refreshWorkspaceDocs();
                     setShowWorkspaceKbModal(true);
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#16171d] text-[#c5c8d1] border border-[#262834] hover:text-white hover:border-[#ff7a00]/40 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-nr-surface text-nr-secondary border border-nr-border hover:text-nr-ink hover:border-[#ff7a00]/40 transition-colors cursor-pointer"
                   title="Manage persistent Workspace Knowledge Base files"
                 >
                   <BookOpen className="w-3 h-3 text-[#ff7a00]" />
@@ -239,7 +239,7 @@ export default function PlaygroundPage() {
                 <button
                   type="button"
                   onClick={toggleExecutionFlow}
-                  className="lg:hidden flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#16171d] text-[#c5c8d1] border border-[#262834] hover:text-white hover:border-[#ff7a00]/40 transition-colors cursor-pointer"
+                  className="lg:hidden flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-nr-surface text-nr-secondary border border-nr-border hover:text-nr-ink hover:border-[#ff7a00]/40 transition-colors cursor-pointer"
                   title={isFlowCollapsed ? "Show Execution Flow" : "Hide Execution Flow"}
                 >
                   <Workflow className="w-3 h-3 text-[#ff7a00]" />
@@ -251,7 +251,7 @@ export default function PlaygroundPage() {
                     type="button"
                     onClick={handleClearChat}
                     disabled={loading}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#8b909a] hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-nr-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     title={loading ? "Stop current execution before clearing chat" : "Clear conversation and reset session"}
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -262,7 +262,7 @@ export default function PlaygroundPage() {
             </div>
 
             {unsyncedCount > 0 && (
-              <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-200">
+              <div className="px-4 py-2 bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px] text-amber-900 dark:text-amber-200">
                 <span>
                   {unsyncedCount} local session message(s) are not stored in Execution History (run while DB was offline).
                 </span>
@@ -270,7 +270,7 @@ export default function PlaygroundPage() {
                   type="button"
                   onClick={handleClearChat}
                   disabled={loading}
-                  className="px-2.5 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/35 font-semibold text-amber-100 cursor-pointer disabled:opacity-40"
+                  className="px-2.5 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-amber-500/20 dark:hover:bg-amber-500/30 border border-amber-300 dark:border-amber-500/35 font-semibold text-amber-950 dark:text-amber-100 cursor-pointer disabled:opacity-40"
                 >
                   Clear Local Session
                 </button>
@@ -306,7 +306,7 @@ export default function PlaygroundPage() {
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <div className="text-[11px] font-bold text-[#8b909a] uppercase tracking-wider">
+              <div className="text-[11px] font-bold text-nr-muted uppercase tracking-wider">
                 Quick Test Scenarios
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -314,7 +314,7 @@ export default function PlaygroundPage() {
                   href="/routing-guide"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-[#16171c] hover:bg-[#1e2028] border border-[#2a2d38] hover:border-[#ff7a00]/50 text-[#c5c8d1] hover:text-white transition-all shadow-sm"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-nr-surface hover:bg-nr-subtle border border-nr-border hover:border-[#ff7a00]/50 text-nr-secondary hover:text-nr-ink transition-all shadow-sm"
                   title="Understand how NeuroRoute scores queries, chooses models, and evaluates benchmarks"
                 >
                   <Info className="w-3 h-3 text-[#ff7a00]" />
@@ -322,7 +322,7 @@ export default function PlaygroundPage() {
                 </Link>
                 <Link
                   href="/prompts"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#ff7a00]/10 hover:bg-[#ff7a00]/20 border border-[#ff7a00]/35 hover:border-[#ff7a00]/70 text-[#ff9933] hover:text-white transition-all shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#ff7a00]/10 hover:bg-[#ff7a00]/20 border border-[#ff7a00]/35 hover:border-[#ff7a00]/70 text-nr-accent hover:text-nr-ink transition-all shadow-sm"
                   title="Browse all 20+ categorized evaluation prompts by model & tool"
                 >
                   <BookOpen className="w-3 h-3" />
@@ -337,7 +337,7 @@ export default function PlaygroundPage() {
                   key={ex.label}
                   disabled={loading}
                   onClick={() => handleSelectExample(ex)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#16171c] border border-[#21232c] text-[#c5c8d1] hover:text-white hover:border-[#ff7a00]/50 hover:bg-[#1a1b22] transition-all text-left shadow-sm disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold bg-nr-surface border border-nr-border text-nr-secondary hover:text-nr-ink hover:border-[#ff7a00]/50 hover:bg-nr-subtle transition-all text-left shadow-sm disabled:opacity-45 disabled:cursor-not-allowed"
                   title={loading ? "Stop active execution before switching scenarios" : ex.prompt}
                 >
                   {ex.label}
@@ -346,32 +346,32 @@ export default function PlaygroundPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl bg-[#16171c] border border-[#1e2026] p-4 shadow-xl">
+          <div className="rounded-2xl bg-nr-surface border border-nr-subtleBorder p-4 shadow-sm dark:shadow-xl">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-              <div className="p-2.5 rounded-xl bg-[#101115] border border-[#21232c]">
-                <div className="text-[10px] font-bold text-[#8b909a] uppercase tracking-wider">Latency</div>
-                <div className="text-base font-black text-white font-mono mt-1">
+              <div className="p-2.5 rounded-xl bg-nr-subtle border border-nr-border">
+                <div className="text-[10px] font-bold text-nr-muted uppercase tracking-wider">Latency</div>
+                <div className="text-base font-black text-nr-ink font-mono mt-1">
                   {result ? `${Math.round(result.total_latency * 1000)}ms` : "—"}
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#101115] border border-[#21232c]">
-                <div className="text-[10px] font-bold text-[#8b909a] uppercase tracking-wider">Spend</div>
-                <div className="text-base font-black text-emerald-400 font-mono mt-1">
+              <div className="p-2.5 rounded-xl bg-nr-subtle border border-nr-border">
+                <div className="text-[10px] font-bold text-nr-muted uppercase tracking-wider">Spend</div>
+                <div className="text-base font-black text-emerald-700 dark:text-emerald-400 font-mono mt-1">
                   {result ? `$${result.estimated_cost.toFixed(6)}` : "—"}
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#101115] border border-[#21232c]">
-                <div className="text-[10px] font-bold text-[#8b909a] uppercase tracking-wider">Tokens</div>
-                <div className="text-base font-black text-white font-mono mt-1">
+              <div className="p-2.5 rounded-xl bg-nr-subtle border border-nr-border">
+                <div className="text-[10px] font-bold text-nr-muted uppercase tracking-wider">Tokens</div>
+                <div className="text-base font-black text-nr-ink font-mono mt-1">
                   {result ? result.total_tokens : "—"}
                 </div>
               </div>
 
-              <div className="p-2.5 rounded-xl bg-[#101115] border border-[#21232c]">
-                <div className="text-[10px] font-bold text-[#8b909a] uppercase tracking-wider">Confidence</div>
-                <div className="text-base font-black text-[#ff7a00] font-mono mt-1">
+              <div className="p-2.5 rounded-xl bg-nr-subtle border border-nr-border">
+                <div className="text-[10px] font-bold text-nr-muted uppercase tracking-wider">Confidence</div>
+                <div className="text-base font-black text-nr-accent font-mono mt-1">
                   {result ? `${(result.confidence_score * 100).toFixed(1)}%` : "—"}
                 </div>
               </div>

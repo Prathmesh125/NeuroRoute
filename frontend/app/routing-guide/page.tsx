@@ -138,7 +138,7 @@ const COMPLEXITY_LEVELS = [
     level: "Level 1",
     name: "Lightweight Factual",
     score: "0.00 – 0.34",
-    color: "text-cyan-300 border-cyan-500/30 bg-cyan-500/10",
+    color: "text-cyan-800 dark:text-cyan-300 border-cyan-500/35 dark:border-cyan-500/30 bg-cyan-500/10",
     defaultModel: "Groq GPT-OSS 20B (or Gemini 3.5 Flash-Lite for light OCR)",
     tools: "None (or Vision Inspector for simple image OCR)",
     budget: "2 steps · 1 model call · up to 4,000 tokens · $0.005 cap",
@@ -148,7 +148,7 @@ const COMPLEXITY_LEVELS = [
     level: "Level 2",
     name: "Standard & Deterministic Math",
     score: "0.35 – 0.64",
-    color: "text-emerald-300 border-emerald-500/30 bg-emerald-500/10",
+    color: "text-emerald-800 dark:text-emerald-300 border-emerald-500/35 dark:border-emerald-500/30 bg-emerald-500/10",
     defaultModel: "Gemini 3.5 Flash (or Groq 120B when Calculator/Audio tools execute first)",
     tools: "AST Calculator (0 tokens), Audio Transcriber, Vision Inspector",
     budget: "4 steps · 2 calls · up to 8,000 tokens · $0.020 cap",
@@ -158,7 +158,7 @@ const COMPLEXITY_LEVELS = [
     level: "Level 3",
     name: "Complex Tools, Data, Code & RAG",
     score: "0.65 – 0.84",
-    color: "text-[#ff9933] border-[#ff7a00]/35 bg-[#ff7a00]/10",
+    color: "text-nr-accent dark:text-[#ff9933] border-[#ff7a00]/35 bg-[#ff7a00]/10",
     defaultModel: "Groq GPT-OSS 120B (tool synthesis) / Gemini 3.5 Flash (vision/coding) + Verifier",
     tools: "Python Sandbox, CSV Analyzer, Workspace & PDF RAG Retrieval, Calculator, Verifier",
     budget: "7 steps · 3 calls · up to 14,000 tokens · $0.080 cap",
@@ -168,7 +168,7 @@ const COMPLEXITY_LEVELS = [
     level: "Level 4",
     name: "Frontier Reasoning & Omni-Multimodal",
     score: "0.85 – 1.00",
-    color: "text-purple-300 border-purple-500/35 bg-purple-500/10",
+    color: "text-purple-800 dark:text-purple-300 border-purple-500/35 bg-purple-500/10",
     defaultModel: "Gemini 3.6 Flash Pro (steps down cleanly to Gemini 3.5 Flash / Groq 120B if capped)",
     tools: "Full Multimodal Chaining (Vision + Audio), Sandbox Tools, Mandatory Verifier / Optional Swarm Consensus",
     budget: "10 steps · 5 calls · up to 25,000 tokens · $0.200 cap",
@@ -319,7 +319,7 @@ export default function RoutingGuidePage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/playground"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#16171c] hover:bg-[#1f2129] border border-[#2a2d38] hover:border-[#ff7a00]/50 text-[#d1d5db] hover:text-white transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-nr-surface hover:bg-nr-subtle border border-nr-border hover:border-[#ff7a00]/50 text-nr-secondary hover:text-nr-ink transition-all shadow-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#ff7a00]" />
               <span>Back to Playground</span>
@@ -327,18 +327,18 @@ export default function RoutingGuidePage() {
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                 onlineSynced
-                  ? "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
-                  : "bg-[#1a1c24] text-[#8b909a] border-[#292b36]"
+                  ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                  : "bg-nr-subtle text-nr-muted border-nr-border"
               }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${onlineSynced ? "bg-emerald-400" : "bg-[#6b7280]"}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${onlineSynced ? "bg-emerald-500 dark:bg-emerald-400" : "bg-nr-faint"}`} />
               {onlineSynced ? "Live System Specs Synced" : "Architecture Reference"}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight pt-1">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-nr-ink tracking-tight pt-1">
             How NeuroRoute Chooses Models, Tools &amp; Benchmarks
           </h1>
-          <p className="text-sm text-[#9da3af] max-w-3xl leading-relaxed">
+          <p className="text-sm text-nr-secondary max-w-3xl leading-relaxed">
             A transparent breakdown of how every incoming query is inspected, protected, offloaded to deterministic
             engines, routed across Groq LPUs and Google Gemini tiers, verified for quality, and benchmarked against fixed single-model baselines.
           </p>
@@ -347,14 +347,14 @@ export default function RoutingGuidePage() {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href="/benchmarks"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#16171c] hover:bg-[#1e2028] border border-[#262934] hover:border-[#ff7a00]/50 text-white transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-nr-surface hover:bg-nr-subtle border border-nr-border hover:border-[#ff7a00]/50 text-nr-ink transition-all shadow-sm"
           >
             <BarChart3 className="w-3.5 h-3.5 text-[#ff7a00]" />
             <span>Live Benchmarks</span>
           </Link>
           <Link
             href="/models-tools"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#ff7a00]/15 hover:bg-[#ff7a00]/25 border border-[#ff7a00]/40 text-[#ffb066] hover:text-white transition-all"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#ff7a00]/15 hover:bg-[#ff7a00]/25 border border-[#ff7a00]/40 text-nr-accent hover:text-nr-ink transition-all"
           >
             <Cpu className="w-3.5 h-3.5 text-[#ff7a00]" />
             <span>Models &amp; Tools Registry</span>
@@ -364,18 +364,18 @@ export default function RoutingGuidePage() {
       </div>
 
       {/* Section A: End-to-End 6-Stage Decision Pipeline */}
-      <section className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-2xl space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#21232c]">
+      <section className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-2xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-nr-border">
           <div className="flex items-center gap-2.5">
             <Workflow className="w-5 h-5 text-[#ff7a00]" />
             <div>
-              <h2 className="text-lg font-extrabold text-white">End-to-End Inference Decision Lifecycle</h2>
-              <p className="text-xs text-[#8b909a]">
+              <h2 className="text-lg font-extrabold text-nr-ink">End-to-End Inference Decision Lifecycle</h2>
+              <p className="text-xs text-nr-muted">
                 Every request passes sequentially through six lightweight guard and intelligence gates in milliseconds.
               </p>
             </div>
           </div>
-          <span className="text-[11px] font-bold text-[#ff9933] bg-[#ff7a00]/10 px-3 py-1 rounded-full border border-[#ff7a00]/25 self-start sm:self-auto">
+          <span className="text-[11px] font-bold text-nr-accent bg-[#ff7a00]/10 px-3 py-1 rounded-full border border-[#ff7a00]/25 self-start sm:self-auto">
             Adaptive Cost + Latency Optimization
           </span>
         </div>
@@ -386,42 +386,42 @@ export default function RoutingGuidePage() {
               step: "Stage 1",
               title: "Zero-Leak Privacy & Secret Firewall",
               icon: Lock,
-              accent: "text-amber-400 bg-amber-500/10 border-amber-500/25",
+              accent: "text-amber-800 dark:text-amber-400 bg-amber-500/10 border-amber-500/25",
               desc: "Scans prompts, CSV attachments, extracted document text, and prior conversation history locally before any external call. Automatically masks API keys, database credentials, JWTs, emails, SSNs, cards, and phone numbers.",
             },
             {
               step: "Stage 2",
               title: "Two-Stage Semantic KV-Cache",
               icon: Zap,
-              accent: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
+              accent: "text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
               desc: "Checks exact normalized query match (<2ms) followed by 768-dimension vector cosine similarity (>= 96%) against prior high-confidence (>= 85%) answers—serving instant cached responses at $0.00 cost.",
             },
             {
               step: "Stage 3",
               title: "Continuous Complexity Triage (0.0 – 1.0)",
               icon: Gauge,
-              accent: "text-[#ff7a00] bg-[#ff7a00]/10 border-[#ff7a00]/25",
+              accent: "text-nr-accent bg-[#ff7a00]/10 border-[#ff7a00]/25",
               desc: "Combines domain heuristic density (50%), reasoning depth (35%), and prompt length (15%) into Complexity Levels 1–4. Uncertain boundary prompts trigger a rapid lightweight tie-breaker classification.",
             },
             {
               step: "Stage 4",
               title: "Zero-Token Deterministic Tool Offload",
               icon: Wrench,
-              accent: "text-cyan-400 bg-cyan-500/10 border-cyan-500/25",
+              accent: "text-cyan-700 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/25",
               desc: "Executes exact math via AST Calculator, code in isolated Python sandboxes, spreadsheet stats in memory, hybrid Workspace RAG retrieval, Image inspection, and Whisper/Gemini Audio transcription before LLM generation.",
             },
             {
               step: "Stage 5",
               title: "Budget, Circuit Breaker & Bandit Selection",
               icon: BrainCircuit,
-              accent: "text-purple-400 bg-purple-500/10 border-purple-500/25",
+              accent: "text-purple-700 dark:text-purple-400 bg-purple-500/10 border-purple-500/25",
               desc: "Applies user overrides, stricter system cost/latency ceilings, tool limits, live circuit-breaker health checks (skipping cooled-down models pre-flight), and Thompson Sampling rewards learned from human 👍/👎 ratings.",
             },
             {
               step: "Stage 6",
               title: "Six-Signal Verification & Step-Down Resilience",
               icon: ShieldCheck,
-              accent: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
+              accent: "text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
               desc: "Evaluates domain-calibrated confidence across 6 signals. If confidence drops below 70%, escalates tier/tools automatically; if an API hits 429 quota or SLA timeout, steps down cleanly without losing tool evidence.",
             },
           ].map((item) => {
@@ -429,16 +429,16 @@ export default function RoutingGuidePage() {
             return (
               <div
                 key={item.step}
-                className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] hover:border-[#2e313f] transition-colors space-y-2.5"
+                className="p-4 rounded-2xl bg-nr-subtle border border-nr-border hover:border-nr-strongBorder transition-colors space-y-2.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${item.accent}`}>
                     {item.step}
                   </span>
-                  <IconComp className="w-4 h-4 text-[#8b909a]" />
+                  <IconComp className="w-4 h-4 text-nr-muted" />
                 </div>
-                <h3 className="text-sm font-bold text-white">{item.title}</h3>
-                <p className="text-xs text-[#9da3af] leading-relaxed">{item.desc}</p>
+                <h3 className="text-sm font-bold text-nr-ink">{item.title}</h3>
+                <p className="text-xs text-nr-secondary leading-relaxed">{item.desc}</p>
               </div>
             );
           })}
@@ -446,13 +446,13 @@ export default function RoutingGuidePage() {
       </section>
 
       {/* Section B: Complexity Scoring Basis & Levels 1-4 */}
-      <section className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-2xl space-y-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#21232c]">
+      <section className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-2xl space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-nr-border">
           <div className="flex items-center gap-2.5">
             <Layers className="w-5 h-5 text-[#ff7a00]" />
             <div>
-              <h2 className="text-lg font-extrabold text-white">Complexity Scoring Basis &amp; Capability Levels 1–4</h2>
-              <p className="text-xs text-[#8b909a]">
+              <h2 className="text-lg font-extrabold text-nr-ink">Complexity Scoring Basis &amp; Capability Levels 1–4</h2>
+              <p className="text-xs text-nr-muted">
                 How queries are scored continuously from 0.00 to 1.00 and mapped to exact compute tiers and tools.
               </p>
             </div>
@@ -461,40 +461,40 @@ export default function RoutingGuidePage() {
 
         {/* Formula & Safety Floors Strip */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2.5">
-            <div className="text-xs font-bold text-white flex items-center gap-2">
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-2.5">
+            <div className="text-xs font-bold text-nr-ink flex items-center gap-2">
               <Scale className="w-4 h-4 text-[#ff7a00]" />
               Continuous Scoring Weights &amp; Boundary Tie-Breaker
             </div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+            <p className="text-xs text-nr-secondary leading-relaxed">
               Every query receives signal densities across math, code, spreadsheets, documents, vision, audio, and reasoning.
-              The base score blends <strong className="text-white">50% strongest domain signal</strong>,{" "}
-              <strong className="text-white">35% analytical reasoning depth</strong>, and{" "}
-              <strong className="text-white">15% prompt length complexity</strong>.
+              The base score blends <strong className="text-nr-ink">50% strongest domain signal</strong>,{" "}
+              <strong className="text-nr-ink">35% analytical reasoning depth</strong>, and{" "}
+              <strong className="text-nr-ink">15% prompt length complexity</strong>.
             </p>
-            <div className="p-2.5 rounded-xl bg-[#15171d] border border-[#242732] text-[11px] text-[#c5c8d1]">
-              <strong className="text-[#ff9933]">Ambiguity Guard:</strong> Pure-text prompts landing in uncertain boundary
+            <div className="p-2.5 rounded-xl bg-nr-surface border border-nr-border text-[11px] text-nr-secondary">
+              <strong className="text-nr-accent">Ambiguity Guard:</strong> Pure-text prompts landing in uncertain boundary
               zones (<strong>0.31–0.38</strong> between Level 1/2 or <strong>0.61–0.68</strong> between Level 2/3) run a rapid lightweight classification check so borderline reasoning prompts are never under-routed.
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2.5">
-            <div className="text-xs font-bold text-white flex items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-emerald-400" />
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-2.5">
+            <div className="text-xs font-bold text-nr-ink flex items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Mandatory Domain Complexity Floors
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-              <div className="p-2 rounded-lg bg-[#15171d] border border-[#232630] text-[#c5c8d1]">
-                <strong className="text-purple-300">Image + Audio Together:</strong> Locked to Level 4 (score ≥ 0.86)
+              <div className="p-2 rounded-lg bg-nr-surface border border-nr-border text-nr-secondary">
+                <strong className="text-purple-700 dark:text-purple-300">Image + Audio Together:</strong> Locked to Level 4 (score ≥ 0.86)
               </div>
-              <div className="p-2 rounded-lg bg-[#15171d] border border-[#232630] text-[#c5c8d1]">
-                <strong className="text-[#ff9933]">CSV / PDF / Workspace KB:</strong> Locked to Level 3+ (score ≥ 0.72)
+              <div className="p-2 rounded-lg bg-nr-surface border border-nr-border text-nr-secondary">
+                <strong className="text-nr-accent">CSV / PDF / Workspace KB:</strong> Locked to Level 3+ (score ≥ 0.72)
               </div>
-              <div className="p-2 rounded-lg bg-[#15171d] border border-[#232630] text-[#c5c8d1]">
-                <strong className="text-[#ff9933]">Charts / Hi-Res Vision:</strong> Score ≥ 0.70 (Light OCR stays 0.40)
+              <div className="p-2 rounded-lg bg-nr-surface border border-nr-border text-nr-secondary">
+                <strong className="text-nr-accent">Charts / Hi-Res Vision:</strong> Score ≥ 0.70 (Light OCR stays 0.40)
               </div>
-              <div className="p-2 rounded-lg bg-[#15171d] border border-[#232630] text-[#c5c8d1]">
-                <strong className="text-cyan-300">Code Security / Math:</strong> Code ≥ 0.68 (L3) · Math ≥ 0.48 (L2)
+              <div className="p-2 rounded-lg bg-nr-surface border border-nr-border text-nr-secondary">
+                <strong className="text-cyan-700 dark:text-cyan-300">Code Security / Math:</strong> Code ≥ 0.68 (L3) · Math ≥ 0.48 (L2)
               </div>
             </div>
           </div>
@@ -503,31 +503,31 @@ export default function RoutingGuidePage() {
         {/* 4-Level Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {COMPLEXITY_LEVELS.map((lvl) => (
-            <div key={lvl.level} className="p-5 rounded-2xl bg-[#101115] border border-[#21232c] space-y-3">
+            <div key={lvl.level} className="p-5 rounded-2xl bg-nr-subtle border border-nr-border space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${lvl.color}`}>
                     {lvl.level}
                   </span>
-                  <h3 className="text-sm font-bold text-white">{lvl.name}</h3>
+                  <h3 className="text-sm font-bold text-nr-ink">{lvl.name}</h3>
                 </div>
-                <span className="text-[11px] font-bold text-[#8b909a]">Score {lvl.score}</span>
+                <span className="text-[11px] font-bold text-nr-muted">Score {lvl.score}</span>
               </div>
               <div className="space-y-1.5 text-xs">
                 <div>
-                  <span className="text-[#8b909a]">Primary Model Target: </span>
-                  <span className="text-white font-semibold">{lvl.defaultModel}</span>
+                  <span className="text-nr-muted">Primary Model Target: </span>
+                  <span className="text-nr-ink font-semibold">{lvl.defaultModel}</span>
                 </div>
                 <div>
-                  <span className="text-[#8b909a]">Tools Scheduled: </span>
-                  <span className="text-emerald-300 font-medium">{lvl.tools}</span>
+                  <span className="text-nr-muted">Tools Scheduled: </span>
+                  <span className="text-emerald-700 dark:text-emerald-300 font-medium">{lvl.tools}</span>
                 </div>
                 <div>
-                  <span className="text-[#8b909a]">Allocated Budget: </span>
-                  <span className="text-[#c5c8d1]">{lvl.budget}</span>
+                  <span className="text-nr-muted">Allocated Budget: </span>
+                  <span className="text-nr-secondary">{lvl.budget}</span>
                 </div>
-                <div className="pt-1 border-t border-[#1c1e26] text-[11px] text-[#9da3af]">
-                  <strong className="text-[#d1d5db]">Example Queries:</strong> {lvl.examples}
+                <div className="pt-1 border-t border-nr-subtleBorder text-[11px] text-nr-muted">
+                  <strong className="text-nr-ink">Example Queries:</strong> {lvl.examples}
                 </div>
               </div>
             </div>
@@ -536,13 +536,13 @@ export default function RoutingGuidePage() {
       </section>
 
       {/* Section C: 5-Model Portfolio & Selection Rules */}
-      <section className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-2xl space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#21232c]">
+      <section className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-2xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-nr-border">
           <div className="flex items-center gap-2.5">
             <Cpu className="w-5 h-5 text-[#ff7a00]" />
             <div>
-              <h2 className="text-lg font-extrabold text-white">Model Portfolio &amp; Exact Selection Criteria</h2>
-              <p className="text-xs text-[#8b909a]">
+              <h2 className="text-lg font-extrabold text-nr-ink">Model Portfolio &amp; Exact Selection Criteria</h2>
+              <p className="text-xs text-nr-muted">
                 Why each of the 5 models across Groq LPU and Google Gemini is chosen, bypassed, or used as failover.
               </p>
             </div>
@@ -556,27 +556,27 @@ export default function RoutingGuidePage() {
             return (
               <div
                 key={card.model_id}
-                className={`p-5 rounded-2xl bg-[#101115] border space-y-3 ${
-                  isGroq ? "border-cyan-500/25" : "border-[#ff7a00]/25"
+                className={`p-5 rounded-2xl bg-nr-subtle border space-y-3 ${
+                  isGroq ? "border-cyan-500/30 dark:border-cyan-500/25" : "border-[#ff7a00]/30 dark:border-[#ff7a00]/25"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {isGroq ? (
-                      <Zap className="w-4 h-4 text-cyan-400" />
+                      <Zap className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
                     ) : (
                       <Sparkles className="w-4 h-4 text-[#ff7a00]" />
                     )}
-                    <h3 className="text-sm font-bold text-white">{card.display_name}</h3>
+                    <h3 className="text-sm font-bold text-nr-ink">{card.display_name}</h3>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                         card.tier === "light"
-                          ? "bg-cyan-500/15 text-cyan-300"
+                          ? "bg-cyan-500/15 text-cyan-800 dark:text-cyan-300"
                           : card.tier === "standard"
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-purple-500/15 text-purple-300"
+                          ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"
+                          : "bg-purple-500/15 text-purple-800 dark:text-purple-300"
                       }`}
                     >
                       {card.tier} tier
@@ -584,8 +584,8 @@ export default function RoutingGuidePage() {
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                         card.circuit_state === "OPEN"
-                          ? "bg-rose-500/15 text-rose-300"
-                          : "bg-emerald-500/15 text-emerald-300"
+                          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                          : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                       }`}
                     >
                       Circuit: {card.circuit_state}
@@ -593,39 +593,39 @@ export default function RoutingGuidePage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-center text-[11px] p-2.5 rounded-xl bg-[#15171d] border border-[#222430]">
+                <div className="grid grid-cols-3 gap-2 text-center text-[11px] p-2.5 rounded-xl bg-nr-surface border border-nr-border">
                   <div>
-                    <div className="text-[#8b909a]">Latency</div>
-                    <div className="text-white font-bold mt-0.5">{card.latency_profile}</div>
+                    <div className="text-nr-muted">Latency</div>
+                    <div className="text-nr-ink font-bold mt-0.5">{card.latency_profile}</div>
                   </div>
                   <div>
-                    <div className="text-[#8b909a]">Context Window</div>
-                    <div className="text-white font-bold mt-0.5">{(card.context_window / 1000).toFixed(0)}K tokens</div>
+                    <div className="text-nr-muted">Context Window</div>
+                    <div className="text-nr-ink font-bold mt-0.5">{(card.context_window / 1000).toFixed(0)}K tokens</div>
                   </div>
                   <div>
-                    <div className="text-[#8b909a]">In / Out per 1M</div>
-                    <div className="text-emerald-400 font-bold mt-0.5">
+                    <div className="text-nr-muted">In / Out per 1M</div>
+                    <div className="text-emerald-700 dark:text-emerald-400 font-bold mt-0.5">
                       ${card.input_cost_per_million} / ${card.output_cost_per_million}
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#8b909a]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-nr-muted">
                     Selected When
                   </div>
-                  <ul className="space-y-1 text-xs text-[#d1d5db]">
+                  <ul className="space-y-1 text-xs text-nr-secondary">
                     {card.when_chosen.map((reason) => (
                       <li key={reason} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                         <span>{reason}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="pt-2 border-t border-[#1e2028] text-[11px] text-[#9da3af]">
-                  <strong className="text-white">Failover Behavior:</strong> {card.fallback_role}
+                <div className="pt-2 border-t border-nr-subtleBorder text-[11px] text-nr-muted">
+                  <strong className="text-nr-ink">Failover Behavior:</strong> {card.fallback_role}
                 </div>
               </div>
             );
@@ -634,21 +634,21 @@ export default function RoutingGuidePage() {
 
         {/* Special Routing Rules: Tool Synthesis Switch, Vision Bridging, Consensus */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-1.5">
-            <div className="text-xs font-bold text-cyan-300">Tool-Grounded Speed Switch</div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-1.5">
+            <div className="text-xs font-bold text-cyan-700 dark:text-cyan-300">Tool-Grounded Speed Switch</div>
+            <p className="text-xs text-nr-secondary leading-relaxed">
               When internal deterministic tools (Calculator, Python Sandbox, CSV Analyzer, or RAG) already compute exact facts at Level 2 or Level 3, NeuroRoute automatically shifts final text synthesis to sub-250ms Groq GPT-OSS 120B instead of waiting on heavier cloud generation.
             </p>
           </div>
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-1.5">
-            <div className="text-xs font-bold text-[#ff9933]">Multimodal Vision Bridging</div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-1.5">
+            <div className="text-xs font-bold text-nr-accent">Multimodal Vision Bridging</div>
+            <p className="text-xs text-nr-secondary leading-relaxed">
               Images under Automatic mode route natively to Google Gemini vision models. If you explicitly lock Groq LPU on an image prompt, the internal Vision Inspector extracts a structured OCR and layout transcript first so Groq still answers accurately.
             </p>
           </div>
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-1.5">
-            <div className="text-xs font-bold text-amber-300">Swarm Consensus Debate Mode</div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-1.5">
+            <div className="text-xs font-bold text-amber-700 dark:text-amber-300">Swarm Consensus Debate Mode</div>
+            <p className="text-xs text-nr-secondary leading-relaxed">
               For critical architecture, compliance, or security prompts, toggling Consensus Debate runs Google Gemini Frontier and Groq 120B concurrently in parallel, computes an Agreement Score, and resolves contradictions via an Arbiter step.
             </p>
           </div>
@@ -656,26 +656,26 @@ export default function RoutingGuidePage() {
       </section>
 
       {/* Section D: Benchmark Criteria & Head-to-Head Evaluation */}
-      <section className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-2xl space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#21232c]">
+      <section className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-2xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-nr-border">
           <div className="flex items-center gap-2.5">
             <BarChart3 className="w-5 h-5 text-[#ff7a00]" />
             <div>
-              <h2 className="text-lg font-extrabold text-white">Benchmark Suites &amp; Evaluation Methodology</h2>
-              <p className="text-xs text-[#8b909a]">
+              <h2 className="text-lg font-extrabold text-nr-ink">Benchmark Suites &amp; Evaluation Methodology</h2>
+              <p className="text-xs text-nr-muted">
                 Every benchmark tests NeuroRoute Adaptive Pipeline head-to-head against a monolithic Fixed Baseline (single standard model, zero tools).
               </p>
             </div>
           </div>
           {benchAgg?.quality && benchAgg?.cost && benchAgg?.latency && (
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                 Latest Quality Parity: {Number(benchAgg.quality.quality_parity_pct ?? 0).toFixed(1)}%
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-[#ff7a00]/15 text-[#ff9933] border border-[#ff7a00]/30">
+              <span className="px-2.5 py-1 rounded-full bg-[#ff7a00]/15 text-nr-accent border border-[#ff7a00]/30">
                 Cost Saved: {Number(benchAgg.cost.cost_savings_pct ?? 0).toFixed(1)}%
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 border border-cyan-500/30">
                 Speedup: {Number(benchAgg.latency.speedup_pct ?? 0).toFixed(1)}%
               </span>
             </div>
@@ -687,7 +687,7 @@ export default function RoutingGuidePage() {
           {[
             {
               icon: CheckCircle2,
-              color: "text-emerald-400",
+              color: "text-emerald-600 dark:text-emerald-400",
               title: "Quality Parity (%)",
               desc: "Measures adaptive objective accuracy divided by fixed monolithic baseline accuracy—targeting ≥ 95% parity.",
             },
@@ -699,25 +699,25 @@ export default function RoutingGuidePage() {
             },
             {
               icon: Clock,
-              color: "text-cyan-400",
+              color: "text-cyan-600 dark:text-cyan-400",
               title: "Execution Speedup (%)",
               desc: "End-to-end wall-clock speedup from sub-200ms Groq hardware LPUs and concurrent tool execution.",
             },
             {
               icon: FileText,
-              color: "text-purple-400",
+              color: "text-purple-600 dark:text-purple-400",
               title: "Token Reduction (%)",
               desc: "Fewer wasted reasoning and context tokens via deterministic tool pre-computation and cache hits.",
             },
           ].map((kpi) => {
             const IconComp = kpi.icon;
             return (
-              <div key={kpi.title} className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-1.5">
+              <div key={kpi.title} className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-1.5">
                 <div className="flex items-center gap-2">
                   <IconComp className={`w-4 h-4 ${kpi.color}`} />
-                  <span className="text-xs font-bold text-white">{kpi.title}</span>
+                  <span className="text-xs font-bold text-nr-ink">{kpi.title}</span>
                 </div>
-                <p className="text-[11px] text-[#9da3af] leading-relaxed">{kpi.desc}</p>
+                <p className="text-[11px] text-nr-secondary leading-relaxed">{kpi.desc}</p>
               </div>
             );
           })}
@@ -726,23 +726,23 @@ export default function RoutingGuidePage() {
         {/* 6 Objective Benchmark Suites */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {BENCHMARK_SUITES.map((suite) => (
-            <div key={suite.category} className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2">
-              <div className="text-xs font-extrabold text-white">{suite.category}</div>
-              <div className="text-[11px] font-semibold text-[#ff9933]">Pass Check: {suite.check}</div>
-              <p className="text-xs text-[#9da3af] leading-relaxed">{suite.advantage}</p>
+            <div key={suite.category} className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-2">
+              <div className="text-xs font-extrabold text-nr-ink">{suite.category}</div>
+              <div className="text-[11px] font-semibold text-nr-accent">Pass Check: {suite.check}</div>
+              <p className="text-xs text-nr-secondary leading-relaxed">{suite.advantage}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Section E: Six-Signal Confidence Verification */}
-      <section className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-2xl space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#21232c]">
+      <section className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-2xl space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-nr-border">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <div>
-              <h2 className="text-lg font-extrabold text-white">Six-Signal Confidence Verification &amp; Auto-Escalation</h2>
-              <p className="text-xs text-[#8b909a]">
+              <h2 className="text-lg font-extrabold text-nr-ink">Six-Signal Confidence Verification &amp; Auto-Escalation</h2>
+              <p className="text-xs text-nr-muted">
                 Every Level 3–4 or verified reply is scored across six evaluators weighted specifically for the query domain.
                 Scores below 70% trigger automatic escalation if budget permits.
               </p>
@@ -766,7 +766,7 @@ export default function RoutingGuidePage() {
                   className={`px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                     isSelected
                       ? "bg-[#ff7a00] text-white border-[#ff7a00] shadow-[0_0_12px_rgba(255,122,0,0.3)]"
-                      : "bg-[#101115] text-[#c5c8d1] border-[#252834] hover:text-white hover:border-[#3b4052]"
+                      : "bg-nr-subtle text-nr-secondary border-nr-border hover:text-nr-ink hover:border-nr-strongBorder"
                   }`}
                 >
                   {val.label}
@@ -774,7 +774,7 @@ export default function RoutingGuidePage() {
               );
             })}
           </div>
-          <span className="text-[11px] font-mono text-[#ff9933]">
+          <span className="text-[11px] font-mono text-nr-accent">
             Showing: {activeDomainMatrix.label}
           </span>
         </div>
@@ -782,12 +782,12 @@ export default function RoutingGuidePage() {
         {/* Weight Bars */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {activeDomainMatrix.weights.map((item) => (
-            <div key={item.signal} className="p-3.5 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2">
+            <div key={item.signal} className="p-3.5 rounded-2xl bg-nr-subtle border border-nr-border space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-white">{item.signal}</span>
-                <span className="font-extrabold text-[#ff9933]">{item.pct}%</span>
+                <span className="font-bold text-nr-ink">{item.signal}</span>
+                <span className="font-extrabold text-nr-accent">{item.pct}%</span>
               </div>
-              <div className="h-2 rounded-full bg-[#1d2028] overflow-hidden">
+              <div className="h-2 rounded-full bg-nr-elevated overflow-hidden">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-[#ff7a00] to-amber-400 transition-all duration-300"
                   style={{ width: `${item.pct}%` }}
@@ -799,66 +799,66 @@ export default function RoutingGuidePage() {
       </section>
 
       {/* Section F: Self-Learning, Circuit Breakers & Live Governance Guardrails */}
-      <section className="rounded-3xl bg-[#16171c] border border-[#1e2026] p-6 shadow-2xl space-y-5">
-        <div className="flex items-center gap-2.5 pb-3 border-b border-[#21232c]">
+      <section className="rounded-3xl bg-nr-surface border border-nr-subtleBorder p-6 shadow-md dark:shadow-2xl space-y-5">
+        <div className="flex items-center gap-2.5 pb-3 border-b border-nr-border">
           <GitBranch className="w-5 h-5 text-[#ff7a00]" />
           <div>
-            <h2 className="text-lg font-extrabold text-white">Production Resilience, Self-Learning &amp; Governance Safeguards</h2>
-            <p className="text-xs text-[#8b909a]">
+            <h2 className="text-lg font-extrabold text-nr-ink">Production Resilience, Self-Learning &amp; Governance Safeguards</h2>
+            <p className="text-xs text-nr-muted">
               Real-time reliability and user-editable guardrails enforced directly inside live routing.
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <Radio className="w-4 h-4 text-rose-400" />
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-nr-ink">
+              <Radio className="w-4 h-4 text-rose-600 dark:text-rose-400" />
               Proactive Circuit Breakers &amp; SLA Step-Down
             </div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+            <p className="text-xs text-nr-secondary leading-relaxed">
               Tracks sliding 95th-percentile latency, requests per minute, and daily free-tier RPD limits across Closed, Open, and Half-Open states. When Gemini Pro hits its 40s SLA timeout or 20 RPD quota cap, the breaker opens automatically so subsequent requests bypass the doomed wait pre-flight and execute cleanly on Flash or Groq 120B.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <ThumbsUp className="w-4 h-4 text-emerald-400" />
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-nr-ink">
+              <ThumbsUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               Online Contextual Bandit Learning
             </div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+            <p className="text-xs text-nr-secondary leading-relaxed">
               Your 👍 and 👎 feedback votes in Playground combine with confidence score, lower dollar cost, and faster latency into a continuous reward per context bucket (complexity level + task type). After sufficient pulls, higher-performing models naturally win greater routing share under Automatic mode.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <Database className="w-4 h-4 text-cyan-400" />
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-nr-ink">
+              <Database className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
               Persistent Governance &amp; Budget Guardrails
             </div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+            <p className="text-xs text-nr-secondary leading-relaxed">
               Editable ceilings in Settings are stored in PostgreSQL and enforce hard bounds across every request:{" "}
-              <strong className="text-white">
+              <strong className="text-nr-ink">
                 ${govSettings?.max_cost_per_request_usd?.toFixed(2) ?? "0.50"} max cost/req
               </strong>
               ,{" "}
-              <strong className="text-white">
+              <strong className="text-nr-ink">
                 {govSettings?.token_ceiling?.toLocaleString() ?? "30,000"} token ceiling
               </strong>
               ,{" "}
-              <strong className="text-white">{govSettings?.execution_timeout_sec ?? 60}s wall-clock cap</strong>
-              , and up to <strong className="text-white">{govSettings?.max_escalations ?? 2}</strong> escalations.
+              <strong className="text-nr-ink">{govSettings?.execution_timeout_sec ?? 60}s wall-clock cap</strong>
+              , and up to <strong className="text-nr-ink">{govSettings?.max_escalations ?? 2}</strong> escalations.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-2">
-            <div className="flex items-center gap-2 text-sm font-bold text-white">
-              <ShieldCheck className="w-4 h-4 text-amber-400" />
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-nr-ink">
+              <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               Zero-Leak Secret &amp; PII Firewall
             </div>
-            <p className="text-xs text-[#9da3af] leading-relaxed">
+            <p className="text-xs text-nr-secondary leading-relaxed">
               Currently{" "}
-              <strong className="text-emerald-300">
+              <strong className="text-emerald-700 dark:text-emerald-300">
                 {govSettings ? (govSettings.pii_firewall_enabled ? "Enabled" : "Paused") : "Enabled"}
               </strong>
               . Automatically detects API keys, PEM private keys, credentialed DB URIs, JWTs, SSNs, Luhn-valid cards, emails, and phones—preserving CSV column formatting cleanly while surfacing subtle redaction telemetry pills in Playground and Execution History.

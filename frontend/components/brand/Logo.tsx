@@ -49,7 +49,7 @@ export function Logo({
         </div>
       )}
 
-      {/* 2. NeuroRoute AI Brand Name Logo (namelogo.png) */}
+      {/* 2. NeuroRoute AI Brand Name Logo (namelogo.png in dark mode, high-contrast ink wordmark in light mode) */}
       {!isIconOnly && (
         <div
           className={`relative ${nameHeights[size]} flex items-center flex-shrink-0`}
@@ -59,9 +59,16 @@ export function Logo({
             alt="NeuroRoute AI"
             width={130}
             height={24}
-            className="h-full w-auto object-contain"
+            className="hidden dark:block h-full w-auto object-contain"
             priority
           />
+          <span
+            className={`dark:hidden block font-extrabold tracking-tight text-[#171614] leading-none ${
+              size === "lg" ? "text-2xl" : size === "sm" ? "text-sm" : "text-lg"
+            }`}
+          >
+            NeuroRoute <span className="brand-gradient-text">AI</span>
+          </span>
         </div>
       )}
     </div>

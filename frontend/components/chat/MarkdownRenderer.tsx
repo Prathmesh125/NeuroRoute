@@ -25,23 +25,23 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
   };
 
   return (
-    <div className="my-3 rounded-2xl border border-[#262833] bg-[#0c0d12] overflow-hidden shadow-xl">
+    <div className="my-3 rounded-2xl border border-nr-border bg-nr-code overflow-hidden shadow-sm dark:shadow-xl">
       {/* Code Header Bar */}
-      <div className="flex items-center justify-between px-4 py-2 bg-[#16171d] border-b border-[#21232c] text-xs font-mono text-[#8b909a]">
+      <div className="flex items-center justify-between px-4 py-2 bg-nr-subtle border-b border-nr-border text-xs font-mono text-nr-muted">
         <div className="flex items-center gap-2">
           <Terminal className="w-3.5 h-3.5 text-[#ff7a00]" />
-          <span className="uppercase tracking-wider font-bold text-[#c5c8d1]">
+          <span className="uppercase tracking-wider font-bold text-nr-secondary">
             {language || "CODE"}
           </span>
         </div>
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#20222a] hover:bg-[#282a35] text-[#d1d5db] hover:text-white transition-all text-[11px] font-sans font-medium border border-[#2d3039]"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-nr-surface hover:bg-nr-elevated text-nr-secondary hover:text-nr-ink transition-all text-[11px] font-sans font-medium border border-nr-strongBorder"
         >
           {copied ? (
             <>
-              <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="text-emerald-400">Copied!</span>
+              <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-emerald-600 dark:text-emerald-400">Copied!</span>
             </>
           ) : (
             <>
@@ -53,7 +53,7 @@ function CodeBlock({ language, code }: { language: string; code: string }) {
       </div>
 
       {/* Code Body */}
-      <div className="p-4 overflow-x-auto text-[13px] font-mono leading-relaxed text-[#e2e8f0]">
+      <div className="p-4 overflow-x-auto text-[13px] font-mono leading-relaxed text-nr-body">
         <pre className="!m-0 !p-0 !bg-transparent font-mono whitespace-pre">{code}</pre>
       </div>
     </div>
@@ -68,7 +68,7 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
   }, [content]);
 
   return (
-    <div className={`prose prose-invert max-w-none text-[13.5px] leading-relaxed text-[#f4f5f8] ${className}`}>
+    <div className={`prose prose-neutral dark:prose-invert max-w-none text-[13.5px] leading-relaxed text-nr-body ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeRaw]}
@@ -81,7 +81,7 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
             if (!match && !isMultiline) {
               return (
                 <code
-                  className="px-1.5 py-0.5 rounded-md bg-[#1d1f27] text-[#ff9e3b] font-mono text-xs border border-[#2d3039] font-medium"
+                  className="px-1.5 py-0.5 rounded-md bg-nr-subtle text-nr-accent font-mono text-xs border border-nr-border font-medium"
                   {...props}
                 >
                   {children}
@@ -101,7 +101,7 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
           // Tables
           table({ children }) {
             return (
-              <div className="my-3 overflow-x-auto rounded-2xl border border-[#262833] bg-[#121318] shadow-lg">
+              <div className="my-3 overflow-x-auto rounded-2xl border border-nr-border bg-nr-surface shadow-sm dark:shadow-lg">
                 <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
                   {children}
                 </table>
@@ -110,28 +110,28 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
           },
           thead({ children }) {
             return (
-              <thead className="bg-[#1a1b22] text-[#ff9900] border-b border-[#262833]">
+              <thead className="bg-nr-subtle text-nr-accent border-b border-nr-border">
                 {children}
               </thead>
             );
           },
           th({ children }) {
             return (
-              <th className="py-2.5 px-3.5 font-bold uppercase tracking-wider text-[11px] text-[#ff9900] border-r border-[#262833] last:border-r-0">
+              <th className="py-2.5 px-3.5 font-bold uppercase tracking-wider text-[11px] text-nr-accent border-r border-nr-border last:border-r-0">
                 {children}
               </th>
             );
           },
           td({ children }) {
             return (
-              <td className="py-2.5 px-3.5 border-b border-[#1e2026] text-[#d1d5db] border-r border-[#262833] last:border-r-0 leading-relaxed align-top">
+              <td className="py-2.5 px-3.5 border-b border-nr-subtleBorder text-nr-body border-r border-nr-border last:border-r-0 leading-relaxed align-top">
                 {children}
               </td>
             );
           },
           tr({ children }) {
             return (
-              <tr className="hover:bg-[#1a1b22]/50 transition-colors even:bg-[#16171d]/60">
+              <tr className="hover:bg-nr-elevated/50 transition-colors even:bg-nr-subtle/50">
                 {children}
               </tr>
             );
@@ -140,57 +140,57 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
           // Typography
           h1({ children }) {
             return (
-              <h1 className="text-xl font-bold text-white mt-4 mb-2 pb-1 border-b border-[#262833]">
+              <h1 className="text-xl font-bold text-nr-ink mt-4 mb-2 pb-1 border-b border-nr-border">
                 {children}
               </h1>
             );
           },
           h2({ children }) {
             return (
-              <h2 className="text-lg font-bold text-white mt-3.5 mb-2">
+              <h2 className="text-lg font-bold text-nr-ink mt-3.5 mb-2">
                 {children}
               </h2>
             );
           },
           h3({ children }) {
             return (
-              <h3 className="text-base font-semibold text-[#ffb800] mt-3 mb-1.5">
+              <h3 className="text-base font-semibold text-nr-accent mt-3 mb-1.5">
                 {children}
               </h3>
             );
           },
           h4({ children }) {
             return (
-              <h4 className="text-sm font-semibold text-white mt-2 mb-1">
+              <h4 className="text-sm font-semibold text-nr-ink mt-2 mb-1">
                 {children}
               </h4>
             );
           },
           p({ children }) {
             return (
-              <p className="text-[13.5px] leading-relaxed text-[#f4f5f8] mb-2.5 last:mb-0">
+              <p className="text-[13.5px] leading-relaxed text-nr-body mb-2.5 last:mb-0">
                 {children}
               </p>
             );
           },
           strong({ children }) {
-            return <strong className="font-bold text-white tracking-wide">{children}</strong>;
+            return <strong className="font-bold text-nr-ink tracking-wide">{children}</strong>;
           },
           em({ children }) {
-            return <em className="italic text-[#cbd5e1]">{children}</em>;
+            return <em className="italic text-nr-secondary">{children}</em>;
           },
 
           // Lists
           ul({ children }) {
             return (
-              <ul className="list-disc pl-5 space-y-1 my-2 text-[#d1d5db] text-[13.5px] marker:text-[#ff7a00]">
+              <ul className="list-disc pl-5 space-y-1 my-2 text-nr-body text-[13.5px] marker:text-[#ff7a00]">
                 {children}
               </ul>
             );
           },
           ol({ children }) {
             return (
-              <ol className="list-decimal pl-5 space-y-1 my-2 text-[#d1d5db] text-[13.5px] marker:text-[#ff7a00]">
+              <ol className="list-decimal pl-5 space-y-1 my-2 text-nr-body text-[13.5px] marker:text-[#ff7a00]">
                 {children}
               </ol>
             );
@@ -202,13 +202,13 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
           // Quotes & Separators
           blockquote({ children }) {
             return (
-              <blockquote className="border-l-2 border-[#ff7a00] bg-[#16171d]/60 pl-3 py-1.5 my-2.5 rounded-r-xl text-[#9ca3af] italic">
+              <blockquote className="border-l-2 border-[#ff7a00] bg-nr-subtle/80 pl-3 py-1.5 my-2.5 rounded-r-xl text-nr-secondary italic">
                 {children}
               </blockquote>
             );
           },
           hr() {
-            return <hr className="border-0 h-[1px] bg-[#262833] my-4" />;
+            return <hr className="border-0 h-[1px] bg-nr-border my-4" />;
           },
           a({ href, children }) {
             return (
@@ -216,7 +216,7 @@ export function MarkdownRenderer({ content, className = "" }: MarkdownRendererPr
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#ff7a00] hover:text-[#ff9900] underline underline-offset-2 transition-colors"
+                className="text-nr-accent hover:text-[#ff7a00] underline underline-offset-2 transition-colors"
               >
                 {children}
               </a>

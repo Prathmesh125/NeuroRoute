@@ -43,8 +43,10 @@ import {
   BanditAnalyticsData,
 } from "@/lib/api";
 import { useSyncSubscription } from "@/lib/syncBus";
+import { useTheme } from "@/context/ThemeContext";
 
 export default function AnalyticsPage() {
+  const { isDark } = useTheme();
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [banditData, setBanditData] = useState<BanditAnalyticsData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -112,15 +114,15 @@ export default function AnalyticsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-nr-ink tracking-tight">
               System Observability & Analytics
             </h1>
-            <span className="text-xs font-mono font-bold bg-[#ff7a00]/15 text-[#ff7a00] px-3 py-1 rounded-full border border-[#ff7a00]/30 flex items-center gap-1.5">
-              <Database className="w-3.5 h-3.5" />
+            <span className="text-xs font-mono font-bold bg-[#ff7a00]/15 text-nr-accent px-3 py-1 rounded-full border border-[#ff7a00]/30 flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5 text-[#ff7a00]" />
               PostgreSQL Telemetry
             </span>
           </div>
-          <p className="text-sm text-[#8b909a] mt-1 font-medium">
+          <p className="text-sm text-nr-muted mt-1 font-medium">
             Comprehensive telemetry tracking real latency percentiles, pathway expenditure trends, and tool offload efficiency.
           </p>
         </div>
@@ -129,7 +131,7 @@ export default function AnalyticsPage() {
           <button
             onClick={loadData}
             disabled={isLoading}
-            className="flex items-center gap-2 text-xs font-mono text-[#8b909a] hover:text-white bg-[#16171c] hover:bg-[#1f2128] px-3.5 py-2.5 rounded-2xl border border-[#262832] transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 text-xs font-mono text-nr-muted hover:text-nr-ink bg-nr-surface hover:bg-nr-subtle px-3.5 py-2.5 rounded-2xl border border-nr-border transition-colors disabled:opacity-50"
             title="Refresh Live Observability Data"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin text-[#ff7a00]" : ""}`} />
@@ -149,16 +151,16 @@ export default function AnalyticsPage() {
       {error && (
         <div
           role="alert"
-          className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-200"
+          className="rounded-2xl border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 flex items-center justify-between gap-3 text-xs text-red-900 dark:text-red-200"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
             <span className="truncate">{error}</span>
           </div>
           <button
             type="button"
             onClick={loadData}
-            className="px-3 py-1 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 font-bold shrink-0"
+            className="px-3 py-1 rounded-xl bg-red-100 hover:bg-red-200 dark:bg-red-500/20 dark:hover:bg-red-500/30 border border-red-300 dark:border-red-500/30 font-bold shrink-0"
           >
             Retry
           </button>
@@ -168,64 +170,64 @@ export default function AnalyticsPage() {
       {/* Top 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {/* Total Inferences */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#23252f] p-5 shadow-2xl relative overflow-hidden group hover:border-[#ff7a00]/40 transition-all">
-          <div className="flex items-center justify-between text-[#8b909a]">
+        <div className="rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl relative overflow-hidden group hover:border-[#ff7a00]/40 transition-all">
+          <div className="flex items-center justify-between text-nr-muted">
             <span className="text-xs font-bold uppercase tracking-wider">Total Inferences</span>
             <Activity className="w-4 h-4 text-[#ff7a00]" />
           </div>
-          <div className="text-3xl font-black text-white mt-2">
+          <div className="text-3xl font-black text-nr-ink mt-2">
             {totalExecs.toLocaleString()}
           </div>
-          <div className="text-xs font-semibold text-emerald-400 mt-2.5 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-2.5 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5" />
             <span>{successRate}% Success Rate</span>
           </div>
         </div>
 
         {/* Cumulative Spend */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#23252f] p-5 shadow-2xl relative overflow-hidden group hover:border-emerald-500/40 transition-all">
-          <div className="flex items-center justify-between text-[#8b909a]">
+        <div className="rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl relative overflow-hidden group hover:border-emerald-500/40 transition-all">
+          <div className="flex items-center justify-between text-nr-muted">
             <span className="text-xs font-bold uppercase tracking-wider">Cumulative Spend</span>
-            <DollarSign className="w-4 h-4 text-emerald-400" />
+            <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="text-3xl font-black text-emerald-400 mt-2">
+          <div className="text-3xl font-black text-emerald-700 dark:text-emerald-400 mt-2">
             ${totalCost.toFixed(4)}
           </div>
-          <div className="text-xs font-semibold text-[#8b909a] mt-2.5 flex items-center justify-between">
+          <div className="text-xs font-semibold text-nr-muted mt-2.5 flex items-center justify-between">
             <span>
               {summary?.cache_stats?.cache_hits
                 ? `Cache: ${summary.cache_stats.cache_hit_rate_pct}% hits ($${(summary.cache_stats.total_cost_saved_usd || 0).toFixed(4)} saved)`
                 : `Avg: $${avgCostPerReq} / req`}
             </span>
-            <span className="text-emerald-400 font-bold">{costSavingsPct}% Cheaper</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">{costSavingsPct}% Cheaper</span>
           </div>
         </div>
 
         {/* Avg End-to-End Latency */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#23252f] p-5 shadow-2xl relative overflow-hidden group hover:border-blue-500/40 transition-all">
-          <div className="flex items-center justify-between text-[#8b909a]">
+        <div className="rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl relative overflow-hidden group hover:border-blue-500/40 transition-all">
+          <div className="flex items-center justify-between text-nr-muted">
             <span className="text-xs font-bold uppercase tracking-wider">Avg Latency</span>
-            <Clock className="w-4 h-4 text-blue-400" />
+            <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
           </div>
-          <div className="text-3xl font-black text-white mt-2">
+          <div className="text-3xl font-black text-nr-ink mt-2">
             {avgLatency} ms
           </div>
-          <div className="text-xs font-semibold text-emerald-400 mt-2.5 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 mt-2.5 flex items-center gap-1.5">
             <TrendingDown className="w-3.5 h-3.5" />
             <span>-{speedupPct}% vs Fixed Heavy Baseline</span>
           </div>
         </div>
 
         {/* Tokens Processed */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#23252f] p-5 shadow-2xl relative overflow-hidden group hover:border-purple-500/40 transition-all">
-          <div className="flex items-center justify-between text-[#8b909a]">
+        <div className="rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl relative overflow-hidden group hover:border-purple-500/40 transition-all">
+          <div className="flex items-center justify-between text-nr-muted">
             <span className="text-xs font-bold uppercase tracking-wider">Tokens Processed</span>
-            <Zap className="w-4 h-4 text-purple-400" />
+            <Zap className="w-4 h-4 text-purple-600 dark:text-purple-400" />
           </div>
-          <div className="text-3xl font-black text-white mt-2">
+          <div className="text-3xl font-black text-nr-ink mt-2">
             {(summary?.total_tokens || 0).toLocaleString()}
           </div>
-          <div className="text-xs font-semibold text-purple-400 mt-2.5 flex items-center gap-1.5">
+          <div className="text-xs font-semibold text-purple-700 dark:text-purple-400 mt-2.5 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>0 Deterministic Token Leakage</span>
           </div>
@@ -235,28 +237,28 @@ export default function AnalyticsPage() {
       {/* Main Grid: Real Latency Distribution & Pathway Efficiency */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Real Latency Distribution Bar Chart */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#21232c] p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-3xl bg-nr-surface border border-nr-border p-6 shadow-md dark:shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <div>
-                <h2 className="text-lg font-extrabold text-white tracking-wide">
+                <h2 className="text-lg font-extrabold text-nr-ink tracking-wide">
                   Latency Distribution (Percentiles)
                 </h2>
-                <p className="text-xs text-[#8b909a] mt-0.5">
+                <p className="text-xs text-nr-muted mt-0.5">
                   Calibrated request count distribution across response brackets (Total: {totalExecs})
                 </p>
               </div>
 
               {/* Real Percentile Summary Pills */}
               <div className="flex items-center gap-2 self-start sm:self-auto font-mono text-[10px]">
-                <span className="bg-[#101115] border border-[#21232c] text-white px-2 py-1 rounded-lg">
-                  P50: <strong className="text-[#ff7a00]">{summary?.latency_percentiles?.p50_ms || 0}ms</strong>
+                <span className="bg-nr-subtle border border-nr-border text-nr-ink px-2 py-1 rounded-lg">
+                  P50: <strong className="text-nr-accent">{summary?.latency_percentiles?.p50_ms || 0}ms</strong>
                 </span>
-                <span className="bg-[#101115] border border-[#21232c] text-white px-2 py-1 rounded-lg">
-                  P90: <strong className="text-emerald-400">{summary?.latency_percentiles?.p90_ms || 0}ms</strong>
+                <span className="bg-nr-subtle border border-nr-border text-nr-ink px-2 py-1 rounded-lg">
+                  P90: <strong className="text-emerald-700 dark:text-emerald-400">{summary?.latency_percentiles?.p90_ms || 0}ms</strong>
                 </span>
-                <span className="bg-[#101115] border border-[#21232c] text-white px-2 py-1 rounded-lg">
-                  P99: <strong className="text-purple-400">{summary?.latency_percentiles?.p99_ms || 0}ms</strong>
+                <span className="bg-nr-subtle border border-nr-border text-nr-ink px-2 py-1 rounded-lg">
+                  P99: <strong className="text-purple-700 dark:text-purple-400">{summary?.latency_percentiles?.p99_ms || 0}ms</strong>
                 </span>
               </div>
             </div>
@@ -267,13 +269,13 @@ export default function AnalyticsPage() {
                   <BarChart data={latencyBuckets} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                     <XAxis
                       dataKey="bucket"
-                      stroke="#555a64"
+                      stroke={isDark ? "#555a64" : "#8e897f"}
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                     />
                     <YAxis
-                      stroke="#555a64"
+                      stroke={isDark ? "#555a64" : "#8e897f"}
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
@@ -281,10 +283,13 @@ export default function AnalyticsPage() {
                     />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#131417",
-                        borderColor: "#262832",
+                        backgroundColor: isDark ? "#131417" : "#ffffff",
+                        borderColor: isDark ? "#262832" : "#ddd7cb",
                         borderRadius: "16px",
-                        color: "#ffffff",
+                        boxShadow: isDark
+                          ? "0 10px 25px rgba(0,0,0,0.5)"
+                          : "0 10px 25px rgba(23,22,20,0.1)",
+                        color: isDark ? "#ffffff" : "#171614",
                         fontSize: "12px",
                       }}
                       formatter={(value: any, _: any, item: any) => [
@@ -296,53 +301,53 @@ export default function AnalyticsPage() {
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="text-xs text-[#8b909a] font-mono animate-pulse">Loading Latency Telemetry...</div>
+                <div className="text-xs text-nr-muted font-mono animate-pulse">Loading Latency Telemetry...</div>
               )}
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#1f2128] flex items-center justify-between text-[11px] font-mono text-[#8b909a]">
+          <div className="mt-4 pt-4 border-t border-nr-subtleBorder flex items-center justify-between text-[11px] font-mono text-nr-muted">
             <span>Fastest: Sub-100ms Deterministic Math & Groq LPU</span>
-            <span className="text-emerald-400">Sum = {totalExecs} Requests</span>
+            <span className="text-emerald-700 dark:text-emerald-400">Sum = {totalExecs} Requests</span>
           </div>
         </div>
 
         {/* Real Cost & Efficiency by Pathway Matrix */}
-        <div className="rounded-3xl bg-[#16171c] border border-[#21232c] p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-3xl bg-nr-surface border border-nr-border p-6 shadow-md dark:shadow-xl flex flex-col justify-between">
           <div>
             <div className="mb-4">
-              <h2 className="text-lg font-extrabold text-white tracking-wide">
+              <h2 className="text-lg font-extrabold text-nr-ink tracking-wide">
                 Cost & Efficiency by Pathway
               </h2>
-              <p className="text-xs text-[#8b909a] mt-0.5">
+              <p className="text-xs text-nr-muted mt-0.5">
                 Measured cost per execution and savings vs monolithic flagship models ($0.0020 baseline)
               </p>
             </div>
 
             <div className="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
               {pathways.length === 0 ? (
-                <div className="py-12 text-center text-xs text-[#8b909a] font-mono">
+                <div className="py-12 text-center text-xs text-nr-muted font-mono">
                   No pathway executions recorded yet.
                 </div>
               ) : (
                 pathways.map((st) => {
-                  let catBadge = "bg-blue-500/15 text-blue-400 border-blue-500/30";
-                  if (st.category === "TOOL") catBadge = "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
-                  if (st.category === "DATA" || st.category === "RAG") catBadge = "bg-purple-500/15 text-purple-400 border-purple-500/30";
-                  if (st.category === "MODEL") catBadge = "bg-[#ff7a00]/15 text-[#ff7a00] border-[#ff7a00]/30";
+                  let catBadge = "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30";
+                  if (st.category === "TOOL") catBadge = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30";
+                  if (st.category === "DATA" || st.category === "RAG") catBadge = "bg-purple-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30";
+                  if (st.category === "MODEL") catBadge = "bg-[#ff7a00]/15 text-nr-accent border-[#ff7a00]/30";
 
                   return (
                     <div
                       key={st.strategy}
-                      className="p-3 rounded-2xl bg-[#111215] border border-[#1f2128] flex items-center justify-between hover:border-[#2d3039] transition-colors"
+                      className="p-3 rounded-2xl bg-nr-subtle border border-nr-border flex items-center justify-between hover:border-nr-strongBorder transition-colors"
                     >
                       <div className="flex items-center gap-3">
                         <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${catBadge}`}>
                           {st.category}
                         </span>
                         <div>
-                          <div className="text-xs font-bold text-white">{st.strategy}</div>
-                          <div className="text-[10px] text-[#8b909a] font-mono mt-0.5 flex items-center gap-2">
+                          <div className="text-xs font-bold text-nr-ink">{st.strategy}</div>
+                          <div className="text-[10px] text-nr-muted font-mono mt-0.5 flex items-center gap-2">
                             <span>Cost: ${st.cost.toFixed(5)}</span>
                             <span>•</span>
                             <span>{st.avg_latency_ms}ms</span>
@@ -352,7 +357,7 @@ export default function AnalyticsPage() {
                         </div>
                       </div>
 
-                      <span className="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                      <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/25 dark:border-emerald-500/20">
                         {st.savings_pct}% Savings
                       </span>
                     </div>
@@ -362,38 +367,38 @@ export default function AnalyticsPage() {
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#1f2128] flex items-center justify-between text-[11px] font-mono text-[#8b909a]">
+          <div className="mt-4 pt-4 border-t border-nr-subtleBorder flex items-center justify-between text-[11px] font-mono text-nr-muted">
             <span>Baseline unrouted: $0.0020 / request</span>
-            <span className="text-emerald-400 font-bold">{costSavingsPct}% Overall Savings</span>
+            <span className="text-emerald-700 dark:text-emerald-400 font-bold">{costSavingsPct}% Overall Savings</span>
           </div>
         </div>
       </div>
 
       {/* Chronological Telemetry Timeline Explorer */}
-      <div className="rounded-3xl bg-[#16171c] border border-[#21232c] p-6 shadow-xl space-y-4">
+      <div className="rounded-3xl bg-nr-surface border border-nr-border p-6 shadow-md dark:shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-extrabold text-white tracking-wide">
+              <h2 className="text-lg font-extrabold text-nr-ink tracking-wide">
                 Execution Activity & Telemetry Timeline
               </h2>
-              <span className="text-[10px] font-mono font-bold bg-[#ff7a00]/15 text-[#ff7a00] px-2.5 py-0.5 rounded-full border border-[#ff7a00]/30">
+              <span className="text-[10px] font-mono font-bold bg-[#ff7a00]/15 text-nr-accent px-2.5 py-0.5 rounded-full border border-[#ff7a00]/30">
                 Recent 20 Inferences
               </span>
             </div>
-            <p className="text-xs text-[#8b909a] mt-0.5">
+            <p className="text-xs text-nr-muted mt-0.5">
               Chronological timeline tracking response latencies, spend, and multi-signal confidence across executed queries.
             </p>
           </div>
 
           {/* Metric Toggle Tabs */}
-          <div className="flex items-center p-1 rounded-xl bg-[#101115] border border-[#21232c] self-start sm:self-auto text-xs font-mono">
+          <div className="flex items-center p-1 rounded-xl bg-nr-subtle border border-nr-border self-start sm:self-auto text-xs font-mono">
             <button
               onClick={() => setTimelineMetric("latency")}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 timelineMetric === "latency"
                   ? "bg-[#ff7a00] text-white font-bold"
-                  : "text-[#8b909a] hover:text-white"
+                  : "text-nr-muted hover:text-nr-ink"
               }`}
             >
               Latency (ms)
@@ -402,8 +407,8 @@ export default function AnalyticsPage() {
               onClick={() => setTimelineMetric("cost")}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 timelineMetric === "cost"
-                  ? "bg-emerald-500 text-white font-bold"
-                  : "text-[#8b909a] hover:text-white"
+                  ? "bg-emerald-600 dark:bg-emerald-500 text-white font-bold"
+                  : "text-nr-muted hover:text-nr-ink"
               }`}
             >
               Cost ($)
@@ -412,8 +417,8 @@ export default function AnalyticsPage() {
               onClick={() => setTimelineMetric("confidence")}
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 timelineMetric === "confidence"
-                  ? "bg-purple-500 text-white font-bold"
-                  : "text-[#8b909a] hover:text-white"
+                  ? "bg-purple-600 dark:bg-purple-500 text-white font-bold"
+                  : "text-nr-muted hover:text-nr-ink"
               }`}
             >
               Confidence (%)
@@ -439,15 +444,18 @@ export default function AnalyticsPage() {
                     <stop offset="95%" stopColor="#a855f7" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1f2128" />
-                <XAxis dataKey="time" stroke="#555a64" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="#555a64" fontSize={11} tickLine={false} axisLine={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1f2128" : "#e6e1d7"} />
+                <XAxis dataKey="time" stroke={isDark ? "#555a64" : "#8e897f"} fontSize={11} tickLine={false} axisLine={false} />
+                <YAxis stroke={isDark ? "#555a64" : "#8e897f"} fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#131417",
-                    borderColor: "#262832",
+                    backgroundColor: isDark ? "#131417" : "#ffffff",
+                    borderColor: isDark ? "#262832" : "#ddd7cb",
                     borderRadius: "16px",
-                    color: "#ffffff",
+                    boxShadow: isDark
+                      ? "0 10px 25px rgba(0,0,0,0.5)"
+                      : "0 10px 25px rgba(23,22,20,0.1)",
+                    color: isDark ? "#ffffff" : "#171614",
                     fontSize: "12px",
                   }}
                   formatter={(val: any) => [
@@ -492,7 +500,7 @@ export default function AnalyticsPage() {
               </AreaChart>
             </ResponsiveContainer>
           ) : (
-            <div className="text-xs text-[#8b909a] font-mono animate-pulse">
+            <div className="text-xs text-nr-muted font-mono animate-pulse">
               {timelineData.length === 0 ? "No chronological telemetry recorded yet." : "Loading Timeline..."}
             </div>
           )}
@@ -502,44 +510,44 @@ export default function AnalyticsPage() {
       {/* System Reliability & Routing Breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Status Distribution */}
-        <div className="p-6 rounded-3xl bg-[#16171c] border border-[#21232c] shadow-xl space-y-4">
+        <div className="p-6 rounded-3xl bg-nr-surface border border-nr-border shadow-md dark:shadow-xl space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-extrabold text-white">System Reliability & Termination States</h3>
-            <span className="text-xs font-mono font-bold text-emerald-400">{successRate}% Health</span>
+            <h3 className="text-base font-extrabold text-nr-ink">System Reliability & Termination States</h3>
+            <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">{successRate}% Health</span>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="p-3.5 rounded-2xl bg-[#101115] border border-[#21232c] text-center">
-              <div className="text-[10px] font-bold uppercase text-[#8b909a]">Completed</div>
-              <div className="text-xl font-black text-emerald-400 mt-1">
+            <div className="p-3.5 rounded-2xl bg-nr-subtle border border-nr-border text-center">
+              <div className="text-[10px] font-bold uppercase text-nr-muted">Completed</div>
+              <div className="text-xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
                 {summary?.status_distribution?.COMPLETED || 0}
               </div>
-              <div className="text-[10px] font-mono text-[#8b909a] mt-0.5">Normal Exit</div>
+              <div className="text-[10px] font-mono text-nr-muted mt-0.5">Normal Exit</div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#101115] border border-[#21232c] text-center">
-              <div className="text-[10px] font-bold uppercase text-[#8b909a]">Escalated</div>
-              <div className="text-xl font-black text-purple-400 mt-1">
+            <div className="p-3.5 rounded-2xl bg-nr-subtle border border-nr-border text-center">
+              <div className="text-[10px] font-bold uppercase text-nr-muted">Escalated</div>
+              <div className="text-xl font-black text-purple-700 dark:text-purple-400 mt-1">
                 {summary?.status_distribution?.ESCALATED || 0}
               </div>
-              <div className="text-[10px] font-mono text-[#8b909a] mt-0.5">Promoted Tier</div>
+              <div className="text-[10px] font-mono text-nr-muted mt-0.5">Promoted Tier</div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#101115] border border-[#21232c] text-center">
-              <div className="text-[10px] font-bold uppercase text-[#8b909a]">Failed / Budget</div>
-              <div className="text-xl font-black text-rose-400 mt-1">
+            <div className="p-3.5 rounded-2xl bg-nr-subtle border border-nr-border text-center">
+              <div className="text-[10px] font-bold uppercase text-nr-muted">Failed / Budget</div>
+              <div className="text-xl font-black text-rose-600 dark:text-rose-400 mt-1">
                 {summary?.status_distribution?.FAILED || summary?.status_distribution?.BUDGET_EXCEEDED || 0}
               </div>
-              <div className="text-[10px] font-mono text-[#8b909a] mt-0.5">Ceiling Enforced</div>
+              <div className="text-[10px] font-mono text-nr-muted mt-0.5">Ceiling Enforced</div>
             </div>
           </div>
         </div>
 
         {/* Tier Distribution */}
-        <div className="p-6 rounded-3xl bg-[#16171c] border border-[#21232c] shadow-xl space-y-4">
+        <div className="p-6 rounded-3xl bg-nr-surface border border-nr-border shadow-md dark:shadow-xl space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-extrabold text-white">Adaptive Routing Tier Distribution</h3>
-            <span className="text-xs font-mono font-bold text-[#ff7a00]">LangGraph Directed</span>
+            <h3 className="text-base font-extrabold text-nr-ink">Adaptive Routing Tier Distribution</h3>
+            <span className="text-xs font-mono font-bold text-nr-accent">LangGraph Directed</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -549,10 +557,10 @@ export default function AnalyticsPage() {
               { name: "Pro (L3/4)", value: 12, count: 0 },
               { name: "Tool Direct", value: 6, count: 0 },
             ]).map((t) => (
-              <div key={t.name} className="p-3 rounded-2xl bg-[#101115] border border-[#21232c] text-center">
-                <div className="text-[10px] font-bold text-[#8b909a] truncate">{t.name}</div>
-                <div className="text-lg font-black text-white mt-1">{t.value}%</div>
-                <div className="text-[10px] font-mono text-[#ff7a00] mt-0.5">{t.count} calls</div>
+              <div key={t.name} className="p-3 rounded-2xl bg-nr-subtle border border-nr-border text-center">
+                <div className="text-[10px] font-bold text-nr-muted truncate">{t.name}</div>
+                <div className="text-lg font-black text-nr-ink mt-1">{t.value}%</div>
+                <div className="text-[10px] font-mono text-nr-accent mt-0.5">{t.count} calls</div>
               </div>
             ))}
           </div>
@@ -560,25 +568,25 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Online Bandit Learning & Human Feedback Policy Section */}
-      <div className="p-6 rounded-3xl bg-[#16171c] border border-[#21232c] shadow-xl space-y-6">
+      <div className="p-6 rounded-3xl bg-nr-surface border border-nr-border shadow-md dark:shadow-xl space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-extrabold text-white flex items-center gap-2">
+            <h3 className="text-lg font-extrabold text-nr-ink flex items-center gap-2">
               <ThumbsUp className="w-5 h-5 text-[#ff7a00]" />
               Online Bandit Learning & Human Feedback Policy
             </h3>
-            <p className="text-xs text-[#8b909a] mt-0.5">
+            <p className="text-xs text-nr-muted mt-0.5">
               Contextual Thompson Sampling Beta posteriors updated continuously from Playground 👍 / 👎 ratings.
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-mono">
-            <span className="px-3 py-1 rounded-full bg-[#101115] border border-[#252732] text-[#c5c8d1]">
-              Feedback Events: <strong className="text-white">{banditData?.total_feedback ?? 0}</strong>
+            <span className="px-3 py-1 rounded-full bg-nr-subtle border border-nr-border text-nr-secondary">
+              Feedback Events: <strong className="text-nr-ink">{banditData?.total_feedback ?? 0}</strong>
             </span>
-            <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+            <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300">
               Approval: <strong>{banditData?.positive_rate_pct ?? 0}%</strong>
             </span>
-            <span className="px-3 py-1 rounded-full bg-[#ff7a00]/15 border border-[#ff7a00]/30 text-[#ff9900]">
+            <span className="px-3 py-1 rounded-full bg-[#ff7a00]/15 border border-[#ff7a00]/30 text-nr-accent">
               Avg Reward: <strong>{banditData ? banditData.avg_reward.toFixed(3) : "0.000"}</strong>
             </span>
           </div>
@@ -586,12 +594,12 @@ export default function AnalyticsPage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Per-Arm Beta Posterior Leaderboard */}
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-3">
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#8b909a]">
+              <span className="text-xs font-bold uppercase tracking-wider text-nr-muted">
                 Contextual Arm Beta Posteriors
               </span>
-              <span className="text-[11px] font-mono text-[#ff7a00]">
+              <span className="text-[11px] font-mono text-nr-accent">
                 {banditData?.arm_stats?.length || 0} active arms
               </span>
             </div>
@@ -600,7 +608,7 @@ export default function AnalyticsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="text-[10px] font-mono uppercase text-[#6b7280] border-b border-[#1d1f28]">
+                    <tr className="text-[10px] font-mono uppercase text-nr-faint border-b border-nr-subtleBorder">
                       <th className="py-2 pr-2">Bucket</th>
                       <th className="py-2 pr-2">Model Arm</th>
                       <th className="py-2 pr-2 text-right">Pulls</th>
@@ -608,16 +616,16 @@ export default function AnalyticsPage() {
                       <th className="py-2 text-right">Avg R (α/β)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#1a1c24]">
+                  <tbody className="divide-y divide-nr-subtleBorder">
                     {banditData.arm_stats.slice(0, 8).map((arm) => (
-                      <tr key={`${arm.context_bucket}-${arm.model_id}`} className="text-[#d1d5db]">
-                        <td className="py-2 pr-2 font-mono text-[11px] text-[#ff9900]">{arm.context_bucket}</td>
-                        <td className="py-2 pr-2 font-mono text-[11px] text-white truncate max-w-[150px]">{arm.model_id}</td>
+                      <tr key={`${arm.context_bucket}-${arm.model_id}`} className="text-nr-body">
+                        <td className="py-2 pr-2 font-mono text-[11px] text-nr-accent">{arm.context_bucket}</td>
+                        <td className="py-2 pr-2 font-mono text-[11px] text-nr-ink truncate max-w-[150px]">{arm.model_id}</td>
                         <td className="py-2 pr-2 font-mono text-right">{arm.pulls}</td>
-                        <td className="py-2 pr-2 font-mono text-right text-emerald-400">{arm.win_rate_pct}%</td>
+                        <td className="py-2 pr-2 font-mono text-right text-emerald-700 dark:text-emerald-400">{arm.win_rate_pct}%</td>
                         <td className="py-2 font-mono text-right">
-                          <span className="text-white font-bold">{arm.avg_reward.toFixed(3)}</span>
-                          <span className="text-[10px] text-[#6b7280] ml-1">
+                          <span className="text-nr-ink font-bold">{arm.avg_reward.toFixed(3)}</span>
+                          <span className="text-[10px] text-nr-faint ml-1">
                             ({arm.alpha.toFixed(1)}/{arm.beta.toFixed(1)})
                           </span>
                         </td>
@@ -627,19 +635,19 @@ export default function AnalyticsPage() {
                 </table>
               </div>
             ) : (
-              <div className="py-8 text-center text-xs text-[#6b7280]">
+              <div className="py-8 text-center text-xs text-nr-faint">
                 No human ratings recorded yet. Rate replies with 👍 / 👎 in Playground to train contextual bandit priors.
               </div>
             )}
           </div>
 
           {/* Cumulative Bandit Reward Uplift Chart */}
-          <div className="p-4 rounded-2xl bg-[#101115] border border-[#21232c] space-y-3">
+          <div className="p-4 rounded-2xl bg-nr-subtle border border-nr-border space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#8b909a]">
+              <span className="text-xs font-bold uppercase tracking-wider text-nr-muted">
                 Reward Uplift Timeline
               </span>
-              <span className="text-[11px] font-mono text-emerald-400">Cumulative Avg Reward</span>
+              <span className="text-[11px] font-mono text-emerald-700 dark:text-emerald-400">Cumulative Avg Reward</span>
             </div>
 
             {mounted && banditData?.reward_timeline && banditData.reward_timeline.length > 0 ? (
@@ -652,14 +660,15 @@ export default function AnalyticsPage() {
                         <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1f212b" />
-                    <XAxis dataKey="step" stroke="#6b7280" tick={{ fontSize: 10 }} />
-                    <YAxis domain={[0, 1]} stroke="#6b7280" tick={{ fontSize: 10 }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#1f212b" : "#e6e1d7"} />
+                    <XAxis dataKey="step" stroke={isDark ? "#6b7280" : "#8e897f"} tick={{ fontSize: 10 }} />
+                    <YAxis domain={[0, 1]} stroke={isDark ? "#6b7280" : "#8e897f"} tick={{ fontSize: 10 }} />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "#14151b",
-                        border: "1px solid #262834",
+                        backgroundColor: isDark ? "#14151b" : "#ffffff",
+                        border: isDark ? "1px solid #262834" : "1px solid #ddd7cb",
                         borderRadius: "12px",
+                        color: isDark ? "#ffffff" : "#171614",
                         fontSize: "11px",
                       }}
                     />
@@ -683,7 +692,7 @@ export default function AnalyticsPage() {
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="h-[220px] flex items-center justify-center text-xs text-[#6b7280]">
+              <div className="h-[220px] flex items-center justify-center text-xs text-nr-faint">
                 Reward trajectory chart activates after your first rated execution.
               </div>
             )}

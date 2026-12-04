@@ -34,16 +34,16 @@ export function WorkspaceKbModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl rounded-3xl bg-[#16171c] border border-[#2a2d38] shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 bg-[#111216] border-b border-[#21232c] flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-black/45 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl rounded-3xl bg-nr-surface border border-nr-strongBorder shadow-2xl overflow-hidden">
+        <div className="px-6 py-4 bg-nr-subtle border-b border-nr-subtleBorder flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Database className="w-5 h-5 text-[#ff7a00]" />
             <div>
-              <h3 className="text-base font-extrabold text-white">
+              <h3 className="text-base font-extrabold text-nr-ink">
                 Persistent RAG Workspace Knowledge Base
               </h3>
-              <p className="text-xs text-[#8b909a]">
+              <p className="text-xs text-nr-muted">
                 Upload PDF, TXT, Markdown, or CSV once — chunked &amp; embedded via gemini-embedding-001 in PostgreSQL.
               </p>
             </div>
@@ -51,7 +51,7 @@ export function WorkspaceKbModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl text-[#8b909a] hover:text-white hover:bg-[#232530]"
+            className="p-1.5 rounded-xl text-nr-muted hover:text-nr-ink hover:bg-nr-elevated transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -82,12 +82,12 @@ export function WorkspaceKbModal({
             }}
           />
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-[#101115] border border-dashed border-[#2d303d]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl bg-nr-canvas border border-dashed border-nr-strongBorder">
             <div className="space-y-0.5">
-              <div className="text-xs font-bold text-white">
+              <div className="text-xs font-bold text-nr-ink">
                 Add Document to Workspace Index
               </div>
-              <div className="text-[11px] text-[#8b909a]">
+              <div className="text-[11px] text-nr-muted">
                 Files stay indexed across browser refreshes &amp; server restarts.
               </div>
             </div>
@@ -103,14 +103,14 @@ export function WorkspaceKbModal({
           </div>
 
           {kbError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-700 dark:text-rose-300">
               {kbError}
             </div>
           )}
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-[#c5c8d1]">
+              <span className="font-bold text-nr-secondary">
                 Indexed Documents ({workspaceDocs.length})
               </span>
               <button
@@ -118,8 +118,8 @@ export function WorkspaceKbModal({
                 onClick={() => setUseWorkspaceDocs((prev) => !prev)}
                 className={`px-2.5 py-1 rounded-full font-semibold border text-[11px] cursor-pointer ${
                   useWorkspaceDocs
-                    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                    : "bg-[#1a1c24] text-[#8b909a] border-[#292b36]"
+                    ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
+                    : "bg-nr-subtle text-nr-muted border-nr-border"
                 }`}
               >
                 {useWorkspaceDocs ? "Grounding Active in Playground" : "Grounding Paused"}
@@ -127,7 +127,7 @@ export function WorkspaceKbModal({
             </div>
 
             {workspaceDocs.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#6b7280] bg-[#101115] rounded-2xl border border-[#1f212a]">
+              <div className="py-8 text-center text-xs text-nr-faint bg-nr-subtle rounded-2xl border border-nr-subtleBorder">
                 No workspace documents uploaded yet. Upload a PDF, CSV, or TXT policy file above.
               </div>
             ) : (
@@ -135,11 +135,11 @@ export function WorkspaceKbModal({
                 {workspaceDocs.map((doc) => (
                   <div
                     key={doc.id}
-                    className="p-3.5 rounded-2xl bg-[#101115] border border-[#22242e] flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-2xl bg-nr-subtle border border-nr-border flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-white truncate">{doc.filename}</div>
-                      <div className="text-[11px] font-mono text-[#8b909a] mt-0.5">
+                      <div className="text-xs font-bold text-nr-ink truncate">{doc.filename}</div>
+                      <div className="text-[11px] font-mono text-nr-muted mt-0.5">
                         {doc.file_type.toUpperCase()} · {doc.page_count} page(s) · {doc.chunk_count} chunk(s)
                       </div>
                     </div>
@@ -154,8 +154,8 @@ export function WorkspaceKbModal({
                         }}
                         className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
                           doc.enabled
-                            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                            : "bg-[#191b22] text-[#8b909a] border-[#282b36]"
+                            ? "bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30"
+                            : "bg-nr-surface text-nr-muted border-nr-border"
                         }`}
                       >
                         {doc.enabled ? "Enabled" : "Muted"}
@@ -167,7 +167,7 @@ export function WorkspaceKbModal({
                           await refreshWorkspaceDocs();
                           emitSyncEvent("kb:updated");
                         }}
-                        className="p-1.5 rounded-lg text-[#8b909a] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-nr-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer"
                         title="Delete document and chunks"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

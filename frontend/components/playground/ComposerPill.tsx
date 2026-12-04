@@ -17,6 +17,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
 
 interface ComposerPillProps {
   prompt: string;
@@ -59,6 +60,7 @@ export function ComposerPill({
   onSubmit,
   onStop,
 }: ComposerPillProps) {
+  const { isDark } = useTheme();
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [showPlusMenu, setShowPlusMenu] = useState(false);
@@ -199,7 +201,9 @@ export function ComposerPill({
         if (amp > 0.04) {
           const barHalfH = Math.max(2 * dpr, amp * (h * 0.42));
           const alpha = Math.min(0.92, (0.35 + amp * 0.65) * edgeRatio);
-          ctx.strokeStyle = `rgba(235, 240, 248, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle = isDark
+            ? `rgba(235, 240, 248, ${alpha.toFixed(3)})`
+            : `rgba(23, 22, 20, ${alpha.toFixed(3)})`;
           ctx.lineWidth = Math.max(1.5, 2 * dpr);
           ctx.lineCap = "round";
           ctx.beginPath();
@@ -208,7 +212,9 @@ export function ComposerPill({
           ctx.stroke();
         } else {
           const dotAlpha = Math.max(0.06, 0.3 * edgeRatio);
-          ctx.fillStyle = `rgba(175, 182, 196, ${dotAlpha.toFixed(3)})`;
+          ctx.fillStyle = isDark
+            ? `rgba(175, 182, 196, ${dotAlpha.toFixed(3)})`
+            : `rgba(113, 110, 102, ${dotAlpha.toFixed(3)})`;
           ctx.beginPath();
           ctx.arc(x, midY, Math.max(1, 1.1 * dpr), 0, Math.PI * 2);
           ctx.fill();
@@ -225,7 +231,7 @@ export function ComposerPill({
         animFrameRef.current = null;
       }
     };
-  }, [isRecording]);
+  }, [isRecording, isDark]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -420,17 +426,17 @@ export function ComposerPill({
   };
 
   return (
-    <div className="p-3 sm:p-4 bg-[#121317] border-t border-[#1e2026] rounded-b-3xl shrink-0 space-y-2">
+    <div className="p-3 sm:p-4 bg-nr-subtle border-t border-nr-subtleBorder rounded-b-3xl shrink-0 space-y-2 transition-colors">
       {blockNotice && (
-        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/35 text-xs text-amber-200">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/35 text-xs text-amber-800 dark:text-amber-200">
           <div className="flex items-center gap-2 min-w-0">
-            <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
             <span className="truncate">{blockNotice}</span>
           </div>
           <button
             type="button"
             onClick={() => setBlockNotice(null)}
-            className="text-amber-300/70 hover:text-white shrink-0"
+            className="text-amber-700/70 dark:text-amber-300/70 hover:text-nr-ink shrink-0"
             title="Dismiss notice"
           >
             <X className="w-3.5 h-3.5" />
@@ -447,7 +453,7 @@ export function ComposerPill({
       />
 
       <div
-        className={`relative bg-[#1b1c22] border border-[#2c2e38] shadow-[0_6px_24px_rgba(0,0,0,0.45)] focus-within:border-[#3f4352] transition-all ${
+        className={`relative bg-nr-surface dark:bg-[#1b1c22] border border-nr-strongBorder shadow-sm dark:shadow-[0_6px_24px_rgba(0,0,0,0.45)] focus-within:border-[#ff7a00]/60 transition-all ${
           isMultiline || attachments.length > 0 ? "rounded-[26px]" : "rounded-full"
         }`}
       >
@@ -462,36 +468,36 @@ export function ComposerPill({
               return (
                 <div
                   key={idx}
-                  className={`flex items-center gap-2 px-2.5 py-1 rounded-xl border text-xs font-medium shadow ${
+                  className={`flex items-center gap-2 px-2.5 py-1 rounded-xl border text-xs font-medium shadow-sm ${
                     isImg
-                      ? "bg-[#231620] border-pink-500/35 text-pink-200"
+                      ? "bg-pink-50 dark:bg-[#231620] border-pink-200 dark:border-pink-500/35 text-pink-700 dark:text-pink-200"
                       : isAud
-                      ? "bg-[#111e26] border-cyan-500/35 text-cyan-200"
+                      ? "bg-cyan-50 dark:bg-[#111e26] border-cyan-200 dark:border-cyan-500/35 text-cyan-700 dark:text-cyan-200"
                       : isPdf
-                      ? "bg-[#221719] border-red-500/30 text-red-300"
+                      ? "bg-red-50 dark:bg-[#221719] border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300"
                       : isExcel
-                      ? "bg-[#142019] border-emerald-500/30 text-emerald-300"
-                      : "bg-[#24262f] border-[#343742] text-white"
+                      ? "bg-emerald-50 dark:bg-[#142019] border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                      : "bg-nr-subtle border-nr-strongBorder text-nr-ink"
                   }`}
                 >
                   {isImg && att.content ? (
                     <img src={att.content} alt={att.filename} className="w-5 h-5 rounded object-cover border border-pink-500/40" />
                   ) : isAud ? (
-                    <Mic className="w-3.5 h-3.5 text-cyan-400" />
+                    <Mic className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                   ) : isPdf ? (
-                    <FileText className="w-3.5 h-3.5 text-red-400" />
+                    <FileText className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                   ) : isExcel ? (
-                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   ) : (
                     <FileText className="w-3.5 h-3.5 text-[#ff7a00]" />
                   )}
                   <span className="max-w-[160px] truncate">{att.filename}</span>
                   {att.media_metadata?.width ? (
-                    <span className="text-[10px] font-mono text-pink-300/80">
+                    <span className="text-[10px] font-mono text-pink-600 dark:text-pink-300/80">
                       {att.media_metadata.width}×{att.media_metadata.height}
                     </span>
                   ) : att.media_metadata?.duration_sec ? (
-                    <span className="text-[10px] font-mono text-cyan-300/80">
+                    <span className="text-[10px] font-mono text-cyan-600 dark:text-cyan-300/80">
                       {att.media_metadata.duration_sec}s
                     </span>
                   ) : null}
@@ -499,7 +505,7 @@ export function ComposerPill({
                     type="button"
                     disabled={loading}
                     onClick={() => setAttachments(attachments.filter((_, i) => i !== idx))}
-                    className="text-[#8b909a] hover:text-rose-400 ml-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="text-nr-muted hover:text-rose-600 dark:hover:text-rose-400 ml-0.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     title={loading ? "Stop execution to remove attachment" : "Remove attachment"}
                   >
                     <X className="w-3 h-3" />
@@ -515,7 +521,7 @@ export function ComposerPill({
             <button
               type="button"
               onClick={() => finishVoiceRecording("cancel")}
-              className="w-9 h-9 rounded-full border border-[#323542] bg-[#22242c] hover:bg-[#2d303a] text-[#e5e7eb] hover:text-white flex items-center justify-center transition-all shrink-0"
+              className="w-9 h-9 rounded-full border border-nr-strongBorder bg-nr-subtle hover:bg-nr-elevated text-nr-secondary hover:text-nr-ink flex items-center justify-center transition-all shrink-0"
               title="Cancel & discard recording"
             >
               <X className="w-4 h-4" />
@@ -523,7 +529,7 @@ export function ComposerPill({
 
             <div className="flex-1 min-w-0 flex items-center gap-2 px-1">
               <canvas ref={waveformCanvasRef} className="w-full h-9 flex-1 min-w-0" />
-              <span className="text-[11px] font-mono text-[#9da3af] tabular-nums shrink-0 pr-1">
+              <span className="text-[11px] font-mono text-nr-muted tabular-nums shrink-0 pr-1">
                 0:{recordingSeconds.toString().padStart(2, "0")}
               </span>
             </div>
@@ -532,10 +538,10 @@ export function ComposerPill({
               <button
                 type="button"
                 onClick={() => finishVoiceRecording("attach")}
-                className="w-9 h-9 rounded-full border border-[#323542] bg-[#22242c] hover:bg-[#2d303a] text-white flex items-center justify-center transition-all"
+                className="w-9 h-9 rounded-full border border-nr-strongBorder bg-nr-subtle hover:bg-nr-elevated text-nr-ink flex items-center justify-center transition-all"
                 title="Stop and save as audio attachment"
               >
-                <Square className="w-3.5 h-3.5 fill-white text-white" />
+                <Square className="w-3.5 h-3.5 fill-current" />
               </button>
 
               <button
@@ -560,8 +566,8 @@ export function ComposerPill({
                 }}
                 className={`w-9 h-9 rounded-full flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                   showPlusMenu
-                    ? "bg-[#2c2e38] text-white rotate-45"
-                    : "text-[#c5c8d1] hover:text-white hover:bg-[#262832]"
+                    ? "bg-nr-elevated text-nr-ink rotate-45"
+                    : "text-nr-secondary hover:text-nr-ink hover:bg-nr-elevated"
                 }`}
                 title={loading ? "Click Stop before modifying inputs" : "Add files or media"}
               >
@@ -569,23 +575,23 @@ export function ComposerPill({
               </button>
 
               {showPlusMenu && (
-                <div className="absolute bottom-full left-0 mb-3 w-64 rounded-2xl bg-[#1c1d24] border border-[#2d303b] shadow-2xl p-1.5 z-50">
+                <div className="absolute bottom-full left-0 mb-3 w-64 rounded-2xl bg-nr-surface border border-nr-strongBorder shadow-2xl p-1.5 z-50">
                   <button
                     type="button"
                     onClick={() => {
                       setShowPlusMenu(false);
                       fileInputRef.current?.click();
                     }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#272933] text-left transition-colors group"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-nr-elevated text-left transition-colors group"
                   >
                     <div className="w-8 h-8 rounded-lg bg-[#ff7a00]/15 border border-[#ff7a00]/30 flex items-center justify-center text-[#ff7a00] shrink-0">
                       <Paperclip className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-white group-hover:text-[#ff9933] transition-colors">
+                      <div className="text-xs font-bold text-nr-ink group-hover:text-nr-accent transition-colors">
                         Add photos &amp; files
                       </div>
-                      <div className="text-[10.5px] text-[#8b909a] truncate">
+                      <div className="text-[10.5px] text-nr-muted truncate">
                         PDF, CSV, Excel, Images, Audio
                       </div>
                     </div>
@@ -612,7 +618,7 @@ export function ComposerPill({
                     ? "Execution in progress — click Stop to cancel before entering a new prompt..."
                     : "Ask NeuroRoute AI anything..."
                 }
-                className="w-full bg-transparent border-0 text-sm text-[#f4f5f8] placeholder-[#717784] py-2 px-1.5 focus:outline-none focus:ring-0 font-sans resize-none leading-relaxed max-h-[140px] overflow-y-auto disabled:opacity-60 disabled:cursor-not-allowed"
+                className="w-full bg-transparent border-0 text-sm text-nr-ink placeholder:text-nr-faint py-2 px-1.5 focus:outline-none focus:ring-0 font-sans resize-none leading-relaxed max-h-[140px] overflow-y-auto disabled:opacity-60 disabled:cursor-not-allowed"
               />
             </div>
 
@@ -627,10 +633,10 @@ export function ComposerPill({
                   }}
                   className={`h-9 px-3 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all border disabled:opacity-40 disabled:cursor-not-allowed ${
                     providerPreference === "google"
-                      ? "bg-[#ff7a00]/15 border-[#ff7a00]/40 text-[#ff9933] hover:bg-[#ff7a00]/25"
+                      ? "bg-[#ff7a00]/15 border-[#ff7a00]/40 text-nr-accent hover:bg-[#ff7a00]/25"
                       : providerPreference === "groq"
-                      ? "bg-cyan-500/15 border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/25"
-                      : "bg-transparent border-transparent hover:bg-[#262832] text-[#d1d5db] hover:text-white"
+                      ? "bg-cyan-50 dark:bg-cyan-500/15 border-cyan-200 dark:border-cyan-500/40 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-100 dark:hover:bg-cyan-500/25"
+                      : "bg-transparent border-transparent hover:bg-nr-elevated text-nr-secondary hover:text-nr-ink"
                   }`}
                   title="Select AI Model Routing Preference"
                 >
@@ -641,7 +647,7 @@ export function ComposerPill({
                     </>
                   ) : providerPreference === "groq" ? (
                     <>
-                      <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                      <Zap className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                       <span>Groq</span>
                     </>
                   ) : (
@@ -654,8 +660,8 @@ export function ComposerPill({
                 </button>
 
                 {showProviderMenu && (
-                  <div className="absolute bottom-full right-0 mb-3 w-64 rounded-2xl bg-[#1c1d24] border border-[#2d303b] shadow-2xl p-1.5 space-y-1 z-50">
-                    <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8b909a]">
+                  <div className="absolute bottom-full right-0 mb-3 w-64 rounded-2xl bg-nr-surface border border-nr-strongBorder shadow-2xl p-1.5 space-y-1 z-50">
+                    <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-nr-muted">
                       Model Routing Preference
                     </div>
 
@@ -666,14 +672,14 @@ export function ComposerPill({
                         setShowProviderMenu(false);
                       }}
                       className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors ${
-                        providerPreference === "auto" ? "bg-[#272933] text-white" : "hover:bg-[#242630] text-[#c5c8d1]"
+                        providerPreference === "auto" ? "bg-nr-elevated text-nr-ink" : "hover:bg-nr-subtle text-nr-secondary"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <BrainCircuit className="w-4 h-4 text-[#ff7a00] shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-white">Auto</div>
-                          <div className="text-[10px] text-[#8b909a] truncate">Adaptive smart routing</div>
+                          <div className="text-xs font-bold text-nr-ink">Auto</div>
+                          <div className="text-[10px] text-nr-muted truncate">Adaptive smart routing</div>
                         </div>
                       </div>
                       {providerPreference === "auto" && <Check className="w-3.5 h-3.5 text-[#ff7a00] shrink-0" />}
@@ -686,14 +692,14 @@ export function ComposerPill({
                         setShowProviderMenu(false);
                       }}
                       className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors ${
-                        providerPreference === "google" ? "bg-[#272933] text-white" : "hover:bg-[#242630] text-[#c5c8d1]"
+                        providerPreference === "google" ? "bg-nr-elevated text-nr-ink" : "hover:bg-nr-subtle text-nr-secondary"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Sparkles className="w-4 h-4 text-[#ff7a00] shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-white">Gemini</div>
-                          <div className="text-[10px] text-[#8b909a] truncate">Force Google Gemini models</div>
+                          <div className="text-xs font-bold text-nr-ink">Gemini</div>
+                          <div className="text-[10px] text-nr-muted truncate">Force Google Gemini models</div>
                         </div>
                       </div>
                       {providerPreference === "google" && <Check className="w-3.5 h-3.5 text-[#ff7a00] shrink-0" />}
@@ -706,56 +712,56 @@ export function ComposerPill({
                         setShowProviderMenu(false);
                       }}
                       className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left transition-colors ${
-                        providerPreference === "groq" ? "bg-[#272933] text-white" : "hover:bg-[#242630] text-[#c5c8d1]"
+                        providerPreference === "groq" ? "bg-nr-elevated text-nr-ink" : "hover:bg-nr-subtle text-nr-secondary"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <Zap className="w-4 h-4 text-cyan-400 shrink-0" />
+                        <Zap className="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-white">Groq</div>
-                          <div className="text-[10px] text-[#8b909a] truncate">Force Groq LPU sub-150ms</div>
+                          <div className="text-xs font-bold text-nr-ink">Groq</div>
+                          <div className="text-[10px] text-nr-muted truncate">Force Groq LPU sub-150ms</div>
                         </div>
                       </div>
-                      {providerPreference === "groq" && <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
+                      {providerPreference === "groq" && <Check className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />}
                     </button>
 
-                    <div className="my-1 border-t border-[#262934]" />
+                    <div className="my-1 border-t border-nr-subtleBorder" />
                     <button
                       type="button"
                       onClick={() => setConsensusMode(!consensusMode)}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left hover:bg-[#242630] transition-colors"
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left hover:bg-nr-subtle transition-colors"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-white">Consensus Debate</div>
-                        <div className="text-[10px] text-[#8b909a] truncate">
+                        <div className="text-xs font-bold text-nr-ink">Consensus Debate</div>
+                        <div className="text-[10px] text-nr-muted truncate">
                           {consensusMode ? "Gemini + Groq 120B Arbiter ON" : "Parallel L4 swarm OFF"}
                         </div>
                       </div>
                       <span
                         className={`w-7 h-4 rounded-full p-0.5 transition-colors flex items-center ${
-                          consensusMode ? "bg-[#ff7a00] justify-end" : "bg-[#2e313d] justify-start"
+                          consensusMode ? "bg-[#ff7a00] justify-end" : "bg-nr-strongBorder justify-start"
                         }`}
                       >
-                        <span className="w-3 h-3 rounded-full bg-white" />
+                        <span className="w-3 h-3 rounded-full bg-white shadow-sm" />
                       </span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setBypassCache(!bypassCache)}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left hover:bg-[#242630] transition-colors"
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-left hover:bg-nr-subtle transition-colors"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-white">Bypass KV-Cache</div>
-                        <div className="text-[10px] text-[#8b909a] truncate">
+                        <div className="text-xs font-bold text-nr-ink">Bypass KV-Cache</div>
+                        <div className="text-[10px] text-nr-muted truncate">
                           {bypassCache ? "Fresh inference forced" : "pgvector cache active"}
                         </div>
                       </div>
                       <span
                         className={`w-7 h-4 rounded-full p-0.5 transition-colors flex items-center ${
-                          bypassCache ? "bg-amber-500 justify-end" : "bg-[#2e313d] justify-start"
+                          bypassCache ? "bg-amber-500 justify-end" : "bg-nr-strongBorder justify-start"
                         }`}
                       >
-                        <span className="w-3 h-3 rounded-full bg-white" />
+                        <span className="w-3 h-3 rounded-full bg-white shadow-sm" />
                       </span>
                     </button>
                   </div>
@@ -766,7 +772,7 @@ export function ComposerPill({
                 type="button"
                 onClick={startVoiceRecording}
                 disabled={loading}
-                className="w-9 h-9 rounded-full flex items-center justify-center text-[#c5c8d1] hover:text-white hover:bg-[#262832] transition-all disabled:opacity-40"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-nr-secondary hover:text-nr-ink hover:bg-nr-elevated transition-all disabled:opacity-40"
                 title="Record voice query"
               >
                 <Mic className="w-4 h-4" />
@@ -776,7 +782,7 @@ export function ComposerPill({
                 <button
                   type="button"
                   onClick={onStop}
-                  className="h-9 px-3.5 rounded-full font-bold text-xs flex items-center gap-1.5 transition-all shrink-0 bg-rose-500/20 border border-rose-500/60 text-rose-200 hover:bg-rose-500 hover:text-white shadow-[0_2px_14px_rgba(244,63,94,0.3)]"
+                  className="h-9 px-3.5 rounded-full font-bold text-xs flex items-center gap-1.5 transition-all shrink-0 bg-rose-50 dark:bg-rose-500/20 border border-rose-300 dark:border-rose-500/60 text-rose-700 dark:text-rose-200 hover:bg-rose-500 hover:text-white shadow-[0_2px_14px_rgba(244,63,94,0.2)]"
                   title="Stop active execution"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />
@@ -789,8 +795,8 @@ export function ComposerPill({
                   disabled={!prompt.trim() && attachments.length === 0}
                   className={`h-9 px-3.5 rounded-full font-bold text-xs flex items-center gap-1.5 transition-all shrink-0 ${
                     prompt.trim() || attachments.length > 0
-                      ? "bg-gradient-to-r from-[#ff6b00] to-[#ff9500] text-white shadow-[0_2px_14px_rgba(255,107,0,0.4)] hover:brightness-110"
-                      : "bg-[#2a2d38] text-[#7b818e] cursor-not-allowed"
+                      ? "bg-gradient-to-r from-[#ff6b00] to-[#ff9500] text-white shadow-[0_2px_14px_rgba(255,107,0,0.35)] hover:brightness-110"
+                      : "bg-nr-elevated text-nr-faint cursor-not-allowed"
                   }`}
                   title="Send"
                 >

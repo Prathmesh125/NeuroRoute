@@ -10,7 +10,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <PlaygroundProvider>
-      <div className="min-h-screen bg-[#0b0c0e] text-[#f4f5f8] flex overflow-x-hidden antialiased">
+      <div className="min-h-screen bg-nr-canvas text-nr-body flex overflow-x-hidden antialiased transition-colors duration-200">
       {/* Desktop Fixed Sidebar */}
       <div className="hidden lg:block w-64 flex-shrink-0">
         <Sidebar />
@@ -19,7 +19,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Drawer Backdrop */}
       {mobileMenuOpen && (
         <div
-          className="lg:hidden fixed inset-0 bg-black/75 z-40 backdrop-blur-sm transition-opacity"
+          className="lg:hidden fixed inset-0 bg-black/45 dark:bg-black/75 z-40 backdrop-blur-sm transition-opacity"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}
@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Body Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <Header onMenuClick={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 p-6 lg:p-8 bg-[#0b0c0e] overflow-y-auto">
+        <main className="flex-1 p-6 lg:p-8 bg-nr-canvas overflow-y-auto transition-colors duration-200">
           <div className="max-w-7xl mx-auto space-y-8">
             {children}
           </div>

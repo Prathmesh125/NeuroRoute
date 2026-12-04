@@ -169,6 +169,11 @@ async def test_benchmark_api_endpoints(client: AsyncClient):
     ds_data = ds_resp.json()
     assert ds_data["total_test_cases"] >= 10
     assert "FACTUAL" in ds_data["categories"]
+    assert "baseline_options" in ds_data
+    assert len(ds_data["baseline_options"]) >= 3
+    for opt in ds_data["baseline_options"]:
+        assert "2.5" not in opt["label"]
+        assert "2.5" not in opt["model_id"]
 
     # 2. Run benchmark on subset of 2 test cases
     run_payload = {
@@ -182,6 +187,7 @@ async def test_benchmark_api_endpoints(client: AsyncClient):
     assert run_data["status"] == "COMPLETED"
     assert run_data["sample_size"] == 2
     assert "trade_offs" in run_data
+    assert "baseline_model_name" in run_data
     assert len(run_data["detailed_results"]) == 2
 
     run_id = run_data["run_id"]
@@ -197,6 +203,54 @@ async def test_benchmark_api_endpoints(client: AsyncClient):
     assert get_resp.status_code == 200
     get_data = get_resp.json()
     assert get_data["run_id"] == run_id
+    assert "detailed_results" in get_data
+    assert "trade_offs" in get_data
+    assert "baseline_model_name" in get_data
     assert "fact-01" in get_data["comparisons"]
     assert "fixed" in get_data["comparisons"]["fact-01"]
     assert "adaptive" in get_data["comparisons"]["fact-01"]
+
+
+def test_gemini_tier_and_baseline_profile_sync():
+    """Verify fast/standard/heavy aliases resolve cleanly to Gemini 3.5/3.6 models."""
+    from app.core.config import settings
+    from app.providers.gemini import GeminiProvider
+    from app.benchmarking.runner import resolve_baseline_profile
+
+    provider = GeminiProvider()
+    assert provider.get_model_for_tier("fast") == settings.GEMINI_MODEL_LIGHT
+    assert provider.get_model_for_tier("light") == settings.GEMINI_MODEL_LIGHT
+    assert provider.get_model_for_tier("standard") == settings.GEMINI_MODEL_STANDARD
+    assert provider.get_model_for_tier("heavy") == settings.GEMINI_MODEL_ADVANCED
+    assert provider.get_model_for_tier("advanced") == settings.GEMINI_MODEL_ADVANCED
+
+    assert resolve_baseline_profile("fast")["model_id"] == settings.GEMINI_MODEL_LIGHT
+    assert resolve_baseline_profile("standard")["model_id"] == settings.GEMINI_MODEL_STANDARD
+    assert resolve_baseline_profile("heavy")["model_id"] == settings.GEMINI_MODEL_ADVANCED
+
+
+@pytest.mark.asyncio
+async def test_math_natural_expression_and_python_code_skip():
+    """Verify natural language math phrases evaluate accurately and code-writing prompts skip dummy scripts."""
+    from app.orchestrator.nodes import _extract_natural_math_expression, python_node
+    from app.tools.calculator import calculator_tool
+
+    expr = _extract_natural_math_expression("Calculate the square root of 50176 plus 2 to the power of 8.")
+    assert expr is not None
+    calc_result = calculator_tool.evaluate(expr)
+    assert calc_result.get("success") is True
+    assert calc_result.get("result") == 480.0
+
+    # Single bare literal should not be treated as a calculation expression
+    assert _extract_natural_math_expression("What does section 50176 specify?") is None
+
+    # Code-authoring prompts without executable data lists should record TOOL_SKIPPED, not run dummy stats
+    code_state = {
+        "request_id": "test-code-skip-01",
+        "user_input": "Write a Python function `fibonacci(n)` that computes the nth Fibonacci number using dynamic programming.",
+        "tool_results": [],
+        "events": [],
+    }
+    updated = await python_node(code_state)
+    assert updated["tool_results"] == []
+

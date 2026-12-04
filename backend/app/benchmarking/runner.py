@@ -1,6 +1,7 @@
 """Dual-Pipeline Benchmark Runner comparing Fixed Baseline against Adaptive NeuroRoute."""
 
 import time
+import uuid
 from typing import Any, Dict
 
 from app.benchmarking.dataset import BenchmarkTestCase
@@ -9,6 +10,29 @@ from app.orchestrator.graph_executor import graph_executor
 from app.providers.gemini import GeminiProvider
 
 gemini_provider = GeminiProvider()
+
+# Synchronized baseline tier SLA & thinking-budget profiles (mirrors orchestrator nodes.py)
+_BASELINE_TIER_PROFILES: Dict[str, Dict[str, Any]] = {
+    "fast": {"tier": "light", "timeout": 12.0, "thinking_budget": None},
+    "light": {"tier": "light", "timeout": 12.0, "thinking_budget": None},
+    "standard": {"tier": "standard", "timeout": 18.0, "thinking_budget": 0},
+    "heavy": {"tier": "advanced", "timeout": 35.0, "thinking_budget": 1024},
+    "advanced": {"tier": "advanced", "timeout": 35.0, "thinking_budget": 1024},
+}
+
+
+def resolve_baseline_profile(fixed_tier: str) -> Dict[str, Any]:
+    """Normalize a baseline selector key into Gemini provider tier, timeout, and model_id."""
+    key = (fixed_tier or "standard").lower().strip()
+    profile = _BASELINE_TIER_PROFILES.get(key, _BASELINE_TIER_PROFILES["standard"])
+    model_id = gemini_provider.get_model_for_tier(profile["tier"])
+    return {
+        "requested_tier": key,
+        "provider_tier": profile["tier"],
+        "timeout": profile["timeout"],
+        "thinking_budget": profile["thinking_budget"],
+        "model_id": model_id,
+    }
 
 
 class BenchmarkPipelineRunner:
@@ -21,6 +45,7 @@ class BenchmarkPipelineRunner:
     ) -> Dict[str, Any]:
         """Pipeline A: Monolithic static pipeline using single fixed model tier without dynamic tools."""
         start_time = time.perf_counter()
+        profile = resolve_baseline_profile(fixed_tier)
 
         # Build prompt including attachments as raw plain text
         prompt = test_case.prompt
@@ -32,7 +57,10 @@ class BenchmarkPipelineRunner:
         try:
             res = await gemini_provider.generate(
                 prompt=prompt,
-                model_tier=fixed_tier,
+                model_tier=profile["provider_tier"],
+                timeout=profile["timeout"],
+                max_retries=1,
+                thinking_budget=profile["thinking_budget"],
             )
             wall_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
@@ -61,7 +89,7 @@ class BenchmarkPipelineRunner:
                 "test_id": test_case.id,
                 "category": test_case.category,
                 "model_tier_used": fixed_tier,
-                "model_name": "error",
+                "model_name": profile["model_id"],
                 "tools_used": [],
                 "output_text": f"Error: {str(exc)}",
                 "latency_ms": wall_time_ms,
@@ -77,14 +105,18 @@ class BenchmarkPipelineRunner:
     async def run_adaptive_pipeline(
         self,
         test_case: BenchmarkTestCase,
+        bypass_cache: bool = True,
     ) -> Dict[str, Any]:
         """Pipeline B: NeuroRoute adaptive pipeline with dynamic routing, tool execution, and verification."""
         start_time = time.perf_counter()
+        execution_id = str(uuid.uuid4())
 
         try:
             state = await graph_executor.execute(
                 prompt=test_case.prompt,
                 attachments=test_case.attachments or [],
+                constraints={"bypass_cache": bypass_cache},
+                execution_id=execution_id,
             )
             wall_time_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
@@ -95,9 +127,11 @@ class BenchmarkPipelineRunner:
 
             return {
                 "pipeline_type": "adaptive_neuroroute",
+                "execution_id": state.get("execution_id") or execution_id,
                 "test_id": test_case.id,
                 "category": test_case.category,
                 "complexity_level": state.get("complexity_level", 1),
+                "routing_strategy": router_info.get("strategy_name", "DYNAMIC_ROUTED"),
                 "model_tier_used": router_info.get("selected_model_tier", "standard"),
                 "model_name": model_info.get("model_name", "Adaptive Gemini"),
                 "tools_used": tool_ids,
@@ -118,9 +152,11 @@ class BenchmarkPipelineRunner:
             logger.error(f"Adaptive pipeline error on '{test_case.id}': {exc}")
             return {
                 "pipeline_type": "adaptive_neuroroute",
+                "execution_id": execution_id,
                 "test_id": test_case.id,
                 "category": test_case.category,
                 "complexity_level": 1,
+                "routing_strategy": "ERROR",
                 "model_tier_used": "unknown",
                 "model_name": "error",
                 "tools_used": [],

@@ -222,6 +222,16 @@ export interface AnalyticsSummary {
   };
 }
 
+export interface BaselineTierOption {
+  tier_value: string;
+  provider_tier: string;
+  model_id: string;
+  display_name: string;
+  label: string;
+  input_cost_per_million: number;
+  output_cost_per_million: number;
+}
+
 export interface BenchmarkTestCase {
   id: string;
   category: string;
@@ -246,10 +256,13 @@ export interface DetailedTestComparison {
     latency_ms: number;
     tokens: number;
     output_preview: string;
+    output_full?: string;
   };
   adaptive_neuroroute: {
+    execution_id?: string | null;
     model_name: string;
     model_tier_used: string;
+    routing_strategy?: string;
     tools_used: string[];
     quality_score: number;
     passed: boolean;
@@ -260,7 +273,22 @@ export interface DetailedTestComparison {
     confidence_score: number;
     escalated: boolean;
     output_preview: string;
+    output_full?: string;
   };
+}
+
+export interface CategoryBreakdownEntry {
+  count: number;
+  baseline_quality: number;
+  adaptive_quality: number;
+  baseline_pass_count?: number;
+  adaptive_pass_count?: number;
+  baseline_cost_usd: number;
+  adaptive_cost_usd: number;
+  cost_savings_pct: number;
+  baseline_latency_ms?: number;
+  adaptive_latency_ms?: number;
+  speedup_pct?: number;
 }
 
 export interface BenchmarkComparison {
@@ -269,9 +297,12 @@ export interface BenchmarkComparison {
   sample_size: number;
   started_at: string;
   completed_at: string;
+  baseline_model_tier?: string;
+  baseline_model_name?: string;
   trade_offs: {
     sample_size: number;
     baseline_model_tier: string;
+    baseline_model_name?: string;
     aggregate_metrics: {
       quality: {
         baseline_avg: number;
@@ -298,14 +329,31 @@ export interface BenchmarkComparison {
       reliability: {
         baseline_success_rate: number;
         adaptive_success_rate: number;
+        baseline_pass_count?: number;
+        adaptive_pass_count?: number;
         escalation_rate: number;
         efficiency_ratio: number;
       };
     };
-    category_breakdown: Record<string, any>;
+    category_breakdown: Record<string, CategoryBreakdownEntry>;
     disclosure: string;
   };
   detailed_results?: DetailedTestComparison[];
+}
+
+export interface BenchmarkRunSummary {
+  id: string;
+  run_id: string;
+  dataset_name: string;
+  sample_size: number;
+  baseline_tier: string;
+  baseline_model_name: string;
+  quality_parity_pct?: number | null;
+  cost_savings_pct?: number | null;
+  speedup_pct?: number | null;
+  status: string;
+  started_at: string | null;
+  completed_at: string | null;
 }
 
 export interface HealthCheckData {

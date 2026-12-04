@@ -62,9 +62,15 @@ class AdaptiveRouter:
                 strategy_name = "AUDIO_TRANSCRIPTION_AND_ROUTING"
                 pathway += ["AUDIO_TRANSCRIBER", "TRANSCRIPT_ROUTER", "MODEL_INFERENCE", "SYNTHESIS"]
             elif ttype == TaskType.MATHEMATICAL:
-                recommended_tools.append("calculator")
-                strategy_name = "DETERMINISTIC_MATH_TOOL"
-                pathway += ["TOOL_CALCULATOR", "MODEL_EXPLANATION", "SYNTHESIS"]
+                p_lower = prompt.lower()
+                if "[" in prompt and any(k in p_lower for k in ("standard deviation", "variance", "std", "median")):
+                    recommended_tools.append("python_sandbox")
+                    strategy_name = "STATISTICAL_PYTHON_SANDBOX"
+                    pathway += ["PYTHON_SANDBOX", "MODEL_EXPLANATION", "SYNTHESIS"]
+                else:
+                    recommended_tools.append("calculator")
+                    strategy_name = "DETERMINISTIC_MATH_TOOL"
+                    pathway += ["TOOL_CALCULATOR", "MODEL_EXPLANATION", "SYNTHESIS"]
             else:
                 strategy_name = "STANDARD_REASONING"
                 pathway += ["MODEL_INFERENCE", "SYNTHESIS"]

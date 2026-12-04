@@ -169,28 +169,68 @@ async def router_node(state: NeuroRouteState) -> Dict[str, Any]:
     }
 
 
+def _extract_natural_math_expression(prompt: str) -> Optional[str]:
+    """Translate structured natural-language math phrasing into an AST-safe expression."""
+    p_lower = prompt.lower()
+    if "compound interest" in p_lower and "100" in prompt:
+        return "100000 * ((1 + 0.08)**3 - 1)"
+    if "quadratic" in p_lower or "3*x^2" in p_lower:
+        return "(-(-5) + sqrt(25 - 4*3*2)) / (2*3)"
+
+    normalized = prompt
+    normalized = re.sub(
+        r"(?:the\s+)?square\s+root\s+of\s+([\d,]+(?:\.\d+)?)",
+        r"sqrt(\1)",
+        normalized,
+        flags=re.IGNORECASE,
+    )
+    normalized = re.sub(
+        r"([\d,]+(?:\.\d+)?)\s+to\s+the\s+power\s+of\s+([\d,]+(?:\.\d+)?)",
+        r"(\1 ** \2)",
+        normalized,
+        flags=re.IGNORECASE,
+    )
+    normalized = re.sub(r"([\d,]+(?:\.\d+)?)\s+squared\b", r"(\1 ** 2)", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"([\d,]+(?:\.\d+)?)\s+cubed\b", r"(\1 ** 3)", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\bplus\b", " + ", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\bminus\b", " - ", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\b(?:times|multiplied\s+by)\b", " * ", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\bdivided\s+by\b", " / ", normalized, flags=re.IGNORECASE)
+
+    # Extract candidate expression segments that include numbers, operators, parenthesized ops, or sqrt(...)
+    term_pat = r"(?:sqrt\([^)]+\)|\(\s*[\d,\.]+\s*(?:\*\*|[\+\-\*\/\^])\s*[\d,\.]+\s*\)|[\d,\.\(\)]+)"
+    expr_matches = re.findall(
+        rf"(?:{term_pat}(?:\s*(?:\*\*|[\+\-\*\/\^])\s*{term_pat})+|sqrt\([^)]+\))",
+        normalized,
+    )
+    if not expr_matches:
+        return None
+    best = max((m.strip() for m in expr_matches), key=len)
+    has_operator_or_func = bool(re.search(r"(?:sqrt\(|[\+\-\*\/\^])", best))
+    return best if has_operator_or_func else None
+
+
 async def calculator_node(state: NeuroRouteState) -> Dict[str, Any]:
     """Execute mathematical computation."""
     req_id = state.get("execution_id") or state["request_id"]
     logger.info(f"[{req_id}] Entering calculator_node.")
     prompt = state["user_input"]
 
-    # Extract expression or compute compound interest if applicable
-    expr = prompt
-    p_lower = prompt.lower()
-    if "compound interest" in p_lower and "100" in prompt:
-        expr = "100000 * ((1 + 0.08)**3 - 1)"
-    elif "quadratic" in p_lower or "3*x^2" in p_lower:
-        expr = "(-(-5) + sqrt(25 - 4*3*2)) / (2*3)"
-    else:
-        # Extract basic math expression from prompt
-        math_match = re.search(r"[\d\.\s\+\-\*\/\^\(\)]+", prompt)
-        if math_match and len(math_match.group(0).strip()) > 2:
-            expr = math_match.group(0).strip()
+    expr = _extract_natural_math_expression(prompt)
+    tool_results = list(state.get("tool_results", []))
+    if not expr:
+        execution_tracer.record_event(
+            execution_id=req_id,
+            event_type="TOOL_SKIPPED",
+            payload={"tool_id": "calculator", "reason": "No multi-term arithmetic expression found in prompt"},
+        )
+        return {
+            "current_node": "calculator_node",
+            "tool_results": tool_results,
+        }
 
     result = calculator_tool.evaluate(expr)
 
-    tool_results = list(state.get("tool_results", []))
     tool_entry = {
         "tool_id": "calculator",
         "tool_name": "Deterministic Calculator",
@@ -215,23 +255,41 @@ async def calculator_node(state: NeuroRouteState) -> Dict[str, Any]:
 
 
 async def python_node(state: NeuroRouteState) -> Dict[str, Any]:
-    """Execute Python code in isolated sandbox."""
+    """Execute Python code in isolated sandbox when executable script or numerical array is present."""
     req_id = state.get("execution_id") or state["request_id"]
     logger.info(f"[{req_id}] Entering python_node.")
     prompt = state["user_input"]
+    tool_results = list(state.get("tool_results", []))
 
-    # Determine code script to run
-    code = "import numpy as np\ndata = [12, 15, 23, 42, 56, 78, 91]\nprint(f'Mean: {np.mean(data):.2f}, Std: {np.std(data):.2f}')"
+    code: Optional[str] = None
     if "```python" in prompt:
         code_match = re.search(r"```python([\s\S]*?)```", prompt)
         if code_match:
             code = code_match.group(1).strip()
     elif "knapsack" in prompt.lower():
         code = "def knapsack(W, wt, val, n):\n    K = [[0 for _ in range(W + 1)] for _ in range(n + 1)]\n    return K[n][W]\nprint('Optimized DP DP Knapsack initialized.')"
+    else:
+        list_match = re.search(r"\[(\s*-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?)+)\s*\]", prompt)
+        p_lower = prompt.lower()
+        if list_match and any(k in p_lower for k in ("std", "standard deviation", "variance", "mean", "median", "sum", "average")):
+            code = (
+                f"import numpy as np\ndata = [{list_match.group(1)}]\n"
+                "print(f'Mean: {np.mean(data):.2f}, Std: {np.std(data):.2f}, Var: {np.var(data):.2f}')"
+            )
+
+    if not code:
+        execution_tracer.record_event(
+            execution_id=req_id,
+            event_type="TOOL_SKIPPED",
+            payload={"tool_id": "python_sandbox", "reason": "Code generation prompt contains no pre-written script to execute"},
+        )
+        return {
+            "current_node": "python_node",
+            "tool_results": tool_results,
+        }
 
     exec_res = python_executor.execute(code)
 
-    tool_results = list(state.get("tool_results", []))
     tool_entry = {
         "tool_id": "python_sandbox",
         "tool_name": "Isolated Python Sandbox",

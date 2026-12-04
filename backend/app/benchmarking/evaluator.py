@@ -198,6 +198,7 @@ class ComparativeTradeoffAggregator:
         baseline_results: List[Dict[str, Any]],
         adaptive_results: List[Dict[str, Any]],
         baseline_model_tier: str = "standard",
+        baseline_model_name: str = "",
     ) -> Dict[str, Any]:
         """Computes statistical trade-off comparison between Fixed Baseline and Adaptive NeuroRoute."""
         sample_size = len(baseline_results)
@@ -272,18 +273,30 @@ class ComparativeTradeoffAggregator:
                 cat_adapt_q = sum(r.get("quality_score", 0.0) for r in cat_adapt) / c_size
                 cat_base_c = sum(r.get("cost_usd", 0.0) for r in cat_base) / c_size
                 cat_adapt_c = sum(r.get("cost_usd", 0.0) for r in cat_adapt) / c_size
+                cat_base_lat = sum(r.get("latency_ms", 0.0) for r in cat_base) / c_size
+                cat_adapt_lat = sum(r.get("latency_ms", 0.0) for r in cat_adapt) / c_size
+                cat_base_pass = sum(1 for r in cat_base if r.get("evaluation", {}).get("passed", False))
+                cat_adapt_pass = sum(1 for r in cat_adapt if r.get("evaluation", {}).get("passed", False))
                 category_breakdown[cat] = {
                     "count": c_size,
                     "baseline_quality": round(cat_base_q, 4),
                     "adaptive_quality": round(cat_adapt_q, 4),
+                    "baseline_pass_count": cat_base_pass,
+                    "adaptive_pass_count": cat_adapt_pass,
                     "baseline_cost_usd": round(cat_base_c, 6),
                     "adaptive_cost_usd": round(cat_adapt_c, 6),
-                    "cost_savings_pct": round(((cat_base_c - cat_adapt_c) / (cat_base_c + 1e-9)) * 100, 2),
+                    "cost_savings_pct": round(((cat_base_c - cat_adapt_c) / (cat_base_c + 1e-9)) * 100, 2) if cat_base_c > 0 else 0.0,
+                    "baseline_latency_ms": round(cat_base_lat, 1),
+                    "adaptive_latency_ms": round(cat_adapt_lat, 1),
+                    "speedup_pct": round(((cat_base_lat - cat_adapt_lat) / (cat_base_lat + 1e-9)) * 100, 2) if cat_base_lat > 0 else 0.0,
                 }
+
+        resolved_baseline_model = baseline_model_name or (baseline_results[0].get("model_name") if baseline_results else "")
 
         return {
             "sample_size": sample_size,
             "baseline_model_tier": baseline_model_tier,
+            "baseline_model_name": resolved_baseline_model,
             "aggregate_metrics": {
                 "quality": {
                     "baseline_avg": round(avg_base_quality, 4),
@@ -310,6 +323,8 @@ class ComparativeTradeoffAggregator:
                 "reliability": {
                     "baseline_success_rate": round(base_success_rate, 2),
                     "adaptive_success_rate": round(adapt_success_rate, 2),
+                    "baseline_pass_count": base_success,
+                    "adaptive_pass_count": adapt_success,
                     "escalation_rate": round(escalation_rate, 2),
                     "efficiency_ratio": round(efficiency_ratio, 2),
                 },

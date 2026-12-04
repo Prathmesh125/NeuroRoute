@@ -698,14 +698,14 @@ export default function SettingsPage() {
                   </span>
                 </div>
                 <div className="p-2 rounded-xl bg-nr-surface border border-nr-subtleBorder">
-                  <span className="text-[10px] text-nr-muted block">2.5 Flash</span>
+                  <span className="text-[10px] text-nr-muted block">3.5 Flash</span>
                   <span className="font-mono text-nr-ink font-bold block mt-0.5">
                     ${status?.pricing?.google?.standard?.input_usd_per_million ?? 0.15} / $
                     {status?.pricing?.google?.standard?.output_usd_per_million ?? 0.6}
                   </span>
                 </div>
                 <div className="p-2 rounded-xl bg-nr-surface border border-nr-subtleBorder">
-                  <span className="text-[10px] text-nr-muted block">2.5 Pro</span>
+                  <span className="text-[10px] text-nr-muted block">3.6 Flash</span>
                   <span className="font-mono text-nr-ink font-bold block mt-0.5">
                     ${status?.pricing?.google?.advanced?.input_usd_per_million ?? 1.25} / $
                     {status?.pricing?.google?.advanced?.output_usd_per_million ?? 5.0}

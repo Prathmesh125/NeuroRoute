@@ -36,10 +36,9 @@ class GeminiProvider(BaseLLMProvider):
     def get_model_for_tier(self, tier: str) -> str:
         """Map logical model tier to configured Gemini model identifier."""
         tier_clean = tier.lower().strip()
-        raw_model = settings.GEMINI_MODEL_STANDARD
-        if tier_clean == "light":
+        if tier_clean in ("light", "fast"):
             raw_model = settings.GEMINI_MODEL_LIGHT
-        elif tier_clean == "advanced":
+        elif tier_clean in ("advanced", "heavy", "frontier"):
             raw_model = settings.GEMINI_MODEL_ADVANCED
         else:
             raw_model = settings.GEMINI_MODEL_STANDARD
@@ -49,7 +48,7 @@ class GeminiProvider(BaseLLMProvider):
             return "gemini-3.5-flash"
         if "flash-lite" in raw_model or "2.0-flash-lite" in raw_model or "2.5-flash-lite" in raw_model or "3.1-flash-lite" in raw_model:
             return "gemini-3.5-flash-lite"
-        if "pro" in raw_model or "2.5-pro" in raw_model:
+        if "3.6" in raw_model or "pro" in raw_model or "2.5-pro" in raw_model:
             return "gemini-3.6-flash"
         return raw_model
 

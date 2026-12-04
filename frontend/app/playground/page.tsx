@@ -7,7 +7,6 @@ import {
   BookOpen,
   ChevronLeft,
   Database,
-  Info,
   RotateCcw,
   Workflow,
 } from "lucide-react";
@@ -309,27 +308,15 @@ export default function PlaygroundPage() {
               <div className="text-[11px] font-bold text-nr-muted uppercase tracking-wider">
                 Quick Test Scenarios
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/routing-guide"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-nr-surface hover:bg-nr-subtle border border-nr-border hover:border-[#ff7a00]/50 text-nr-secondary hover:text-nr-ink transition-all shadow-sm"
-                  title="Understand how NeuroRoute scores queries, chooses models, and evaluates benchmarks"
-                >
-                  <Info className="w-3 h-3 text-[#ff7a00]" />
-                  <span>How Routing Works</span>
-                </Link>
-                <Link
-                  href="/prompts"
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#ff7a00]/10 hover:bg-[#ff7a00]/20 border border-[#ff7a00]/35 hover:border-[#ff7a00]/70 text-nr-accent hover:text-nr-ink transition-all shadow-sm"
-                  title="Browse all 20+ categorized evaluation prompts by model & tool"
-                >
-                  <BookOpen className="w-3 h-3" />
-                  <span>Explore Full Prompt Library ({PROMPT_LIBRARY.length} Scenarios)</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
+              <Link
+                href="/prompts"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#ff7a00]/10 hover:bg-[#ff7a00]/20 border border-[#ff7a00]/35 hover:border-[#ff7a00]/70 text-nr-accent hover:text-nr-ink transition-all shadow-sm"
+                title="Browse all 20+ categorized evaluation prompts by model & tool"
+              >
+                <BookOpen className="w-3 h-3" />
+                <span>Explore Full Prompt Library ({PROMPT_LIBRARY.length} Scenarios)</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {examplePrompts.map((ex) => (

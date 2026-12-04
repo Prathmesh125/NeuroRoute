@@ -1,13 +1,43 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Image from "next/image";
-import { Menu, Moon, Sun } from "lucide-react";
+import { Info, Menu, Moon, Sun } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/context/ThemeContext";
+import {
+  ROUTING_GUIDE_PATH,
+  consumeReturnRoute,
+  isRoutingGuidePath,
+  saveReturnRoute,
+} from "@/lib/routingGuideNav";
 
 export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
   const { isDark, mounted, toggleTheme } = useTheme();
+  const pathname = usePathname();
+  const router = useRouter();
+  const isGuideOpen = isRoutingGuidePath(pathname);
+
+  useEffect(() => {
+    if (!pathname || isRoutingGuidePath(pathname)) return;
+    const search = typeof window !== "undefined" ? window.location.search : "";
+    saveReturnRoute(`${pathname}${search}`);
+  }, [pathname]);
+
+  const handleToggleRoutingGuide = () => {
+    if (isGuideOpen) {
+      const returnTo = consumeReturnRoute();
+      router.push(returnTo);
+      return;
+    }
+
+    const search = typeof window !== "undefined" ? window.location.search : "";
+    if (pathname) {
+      saveReturnRoute(`${pathname}${search}`);
+    }
+    router.push(ROUTING_GUIDE_PATH);
+  };
 
   return (
     <header className="h-20 bg-white/90 dark:bg-[#101115]/90 backdrop-blur-md border-b border-nr-subtle px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 select-none transition-colors duration-200">
@@ -32,14 +62,45 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
         </Link>
       </div>
 
-      {/* Right: Theme Toggle + User Profile Pill */}
-      <div className="flex items-center gap-3.5">
+      {/* Right: How Routing Works Toggle + Theme Toggle + User Profile Pill */}
+      <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+        <button
+          type="button"
+          onClick={handleToggleRoutingGuide}
+          aria-pressed={isGuideOpen}
+          aria-label={
+            isGuideOpen
+              ? "Close How Routing Works and return to previous page"
+              : "Open How Routing Works guide"
+          }
+          title={
+            isGuideOpen
+              ? "Click to close How Routing Works and return"
+              : "Understand how NeuroRoute scores queries, chooses models, and verifies outputs"
+          }
+          className={`h-9 px-3 sm:px-3.5 rounded-full border inline-flex items-center gap-1.5 sm:gap-2 text-xs font-semibold shadow-sm transition-all cursor-pointer shrink-0 ${
+            isGuideOpen
+              ? "bg-[#ff7a00]/12 dark:bg-[#ff7a00]/15 border-[#ff7a00]/65 text-nr-ink"
+              : "bg-nr-surface hover:bg-nr-subtle border-nr-border hover:border-[#ff7a00]/60 text-nr-secondary hover:text-nr-ink"
+          }`}
+        >
+          <Info className="w-3.5 h-3.5 text-[#ff7a00] shrink-0" />
+          <span className="sm:hidden">Routing</span>
+          <span className="hidden sm:inline whitespace-nowrap">How Routing Works</span>
+          {isGuideOpen && (
+            <span
+              aria-hidden="true"
+              className="w-1.5 h-1.5 rounded-full bg-[#ff7a00] shadow-[0_0_6px_#ff7a00] shrink-0"
+            />
+          )}
+        </button>
+
         <button
           type="button"
           onClick={toggleTheme}
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          className="w-9 h-9 rounded-full bg-nr-surface border border-nr-border hover:border-[#ff7a00]/60 text-nr-secondary hover:text-nr-ink flex items-center justify-center shadow-sm transition-all cursor-pointer"
+          className="w-9 h-9 rounded-full bg-nr-surface border border-nr-border hover:border-[#ff7a00]/60 text-nr-secondary hover:text-nr-ink flex items-center justify-center shadow-sm transition-all cursor-pointer shrink-0"
         >
           {mounted ? (
             isDark ? (

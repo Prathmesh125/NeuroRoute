@@ -36,6 +36,12 @@ import {
   fetchLatestBenchmarkRun,
   fetchModels,
 } from "@/lib/api";
+import {
+  DEFAULT_RETURN_ROUTE,
+  consumeReturnRoute,
+  getReturnRouteLabel,
+  peekReturnRoute,
+} from "@/lib/routingGuideNav";
 
 interface BaselineModelCard {
   model_id: string;
@@ -275,9 +281,11 @@ export default function RoutingGuidePage() {
   const [latestBench, setLatestBench] = useState<BenchmarkComparison | null>(null);
   const [selectedDomain, setSelectedDomain] = useState<DomainKey>("DOCUMENT_RAG");
   const [onlineSynced, setOnlineSynced] = useState(false);
+  const [returnRoute, setReturnRoute] = useState<string>(DEFAULT_RETURN_ROUTE);
 
   useEffect(() => {
     let active = true;
+    setReturnRoute(peekReturnRoute());
     Promise.all([
       fetchModels().catch(() => []),
       fetchGovernanceSettings().catch(() => null),
@@ -318,11 +326,12 @@ export default function RoutingGuidePage() {
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
-              href="/playground"
+              href={returnRoute}
+              onClick={() => consumeReturnRoute()}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-nr-surface hover:bg-nr-subtle border border-nr-border hover:border-[#ff7a00]/50 text-nr-secondary hover:text-nr-ink transition-all shadow-sm"
             >
               <ArrowLeft className="w-3.5 h-3.5 text-[#ff7a00]" />
-              <span>Back to Playground</span>
+              <span>{getReturnRouteLabel(returnRoute)}</span>
             </Link>
             <span
               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${

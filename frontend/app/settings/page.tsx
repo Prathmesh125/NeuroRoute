@@ -625,9 +625,8 @@ export default function SettingsPage() {
                   >
                     <span className="text-nr-body font-medium truncate">{item.label}</span>
                     <span
-                      className={`w-7 h-4 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${
-                        enabled ? "bg-[#ff7a00] justify-end" : "bg-[#d6cfc2] dark:bg-[#2e313d] justify-start"
-                      }`}
+                      className={`w-7 h-4 rounded-full p-0.5 transition-colors flex items-center shrink-0 ${enabled ? "bg-[#ff7a00] justify-end" : "bg-[#d6cfc2] dark:bg-[#2e313d] justify-start"
+                        }`}
                     >
                       <span className="w-3 h-3 rounded-full bg-white shadow-sm" />
                     </span>
@@ -801,7 +800,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={async () => {
-                await resetModelBreaker().catch(() => {});
+                await resetModelBreaker().catch(() => { });
                 emitSyncEvent("breaker:reset");
                 await loadData();
               }}
@@ -818,24 +817,22 @@ export default function SettingsPage() {
               return (
                 <div
                   key={mid}
-                  className={`p-3.5 rounded-2xl border space-y-2 ${
-                    isOpen
-                      ? "bg-rose-50 dark:bg-rose-500/5 border-rose-200 dark:border-rose-500/30"
-                      : isHalf
+                  className={`p-3.5 rounded-2xl border space-y-2 ${isOpen
+                    ? "bg-rose-50 dark:bg-rose-500/5 border-rose-200 dark:border-rose-500/30"
+                    : isHalf
                       ? "bg-amber-50 dark:bg-amber-500/5 border-amber-200 dark:border-amber-500/30"
                       : "bg-nr-subtle border-nr-border"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-mono font-bold text-nr-ink truncate">{mid}</span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        isOpen
-                          ? "bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300"
-                          : isHalf
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen
+                        ? "bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-300"
+                        : isHalf
                           ? "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300"
                           : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                      }`}
+                        }`}
                     >
                       {cb?.circuit_state || "CLOSED"}
                     </span>
@@ -852,7 +849,7 @@ export default function SettingsPage() {
                       <button
                         type="button"
                         onClick={async () => {
-                          await resetModelBreaker(mid).catch(() => {});
+                          await resetModelBreaker(mid).catch(() => { });
                           emitSyncEvent("breaker:reset", { model_id: mid });
                           await loadData();
                         }}
@@ -886,7 +883,7 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={async () => {
-            await clearSemanticCache().catch(() => {});
+            await clearSemanticCache().catch(() => { });
             emitSyncEvent("cache:cleared");
             await loadData();
           }}
@@ -968,11 +965,10 @@ for chunk in llm.stream("Compare B-Trees vs LSM-Trees for write-heavy telemetry"
                     key={t}
                     type="button"
                     onClick={() => setGatewayTab(t)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase transition-colors ${
-                      gatewayTab === t
-                        ? "bg-[#ff7a00] text-white"
-                        : "text-nr-muted hover:text-nr-ink"
-                    }`}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase transition-colors ${gatewayTab === t
+                      ? "bg-[#ff7a00] text-white"
+                      : "text-nr-muted hover:text-nr-ink"
+                      }`}
                   >
                     {t}
                   </button>

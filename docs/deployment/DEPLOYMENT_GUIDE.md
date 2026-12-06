@@ -49,6 +49,7 @@ postgresql+asyncpg://postgres.YOUR_PROJECT_REF:YOUR_DB_PASSWORD@aws-0-YOUR_REGIO
 1. Go to [Render](https://render.com) -> **New +** -> **Web Service** -> select your GitHub repo.
 2. Fill in these exact build settings:
    - **Name:** `neuroroute-backend`
+   - **Region:** **`Oregon (US West)`** or **`Ohio (US East)`** *(required — do not select EU/Frankfurt or unsupported regions, or Google Gemini API will reject requests with `400 FAILED_PRECONDITION: User location is not supported`)*
    - **Root Directory:** `backend`
    - **Runtime:** `Python 3`
    - **Build Command:** `pip install -r requirements.txt`
@@ -180,6 +181,9 @@ curl -i https://YOUR-BACKEND-URL/v1/chat/completions \
 ---
 
 ## Quick Troubleshooting
+
+- **Gemini returns `400 FAILED_PRECONDITION ('User location is not supported for the API use.')`:**  
+  Google Gemini Developer API restricts traffic originating from unsupported server regions (e.g., Frankfurt/EU edge regions). Deploy or move your Render service to **`Oregon (US West)`** or **`Ohio (US East)`**, trigger a redeploy, and verify under **Settings -> Test Connections / Ping**. (In **`Auto`** mode, NeuroRoute automatically fails over to Groq LPUs when Gemini is geo-blocked.)
 
 - **Browser shows CORS error:**  
   Check `CORS_ORIGINS` on backend uses double quotes in JSON format: `["https://your-app.vercel.app"]` with no trailing slash.

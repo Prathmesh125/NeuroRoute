@@ -15,6 +15,66 @@ from app.providers.base import BaseLLMProvider, LLMResponse
 from app.tools.calculator import calculator_tool
 
 
+def classify_gemini_error(err_str: str) -> str:
+    """Classify Google GenAI SDK errors into normalized mitigation categories."""
+    low = (err_str or "").lower()
+    if (
+        "failed_precondition" in low
+        or "user location is not supported" in low
+        or "location is not supported" in low
+        or "not available in your country" in low
+    ):
+        return "geo_blocked"
+    if (
+        "401" in low
+        or "unauthenticated" in low
+        or "api key not valid" in low
+        or "access_token_type_unsupported" in low
+    ):
+        return "auth_error"
+    if (
+        "nodename nor servname" in low
+        or "connecterror" in low
+        or "connectionerror" in low
+        or "gaierror" in low
+    ):
+        return "network_error"
+    if "generaterequestsperday" in low or "free_tier_requests" in low or "perday" in low:
+        return "daily_quota"
+    if "429" in low or "resource_exhausted" in low:
+        return "rate_limit"
+    if "404" in low or "not_found" in low or "not found" in low:
+        return "model_not_found"
+    if "timed out" in low or "timeout" in low:
+        return "timeout"
+    return "upstream"
+
+
+def build_gemini_notice(category: str, err_str: str = "") -> Optional[str]:
+    """Return actionable diagnostic guidance for Gemini provider failure modes."""
+    if category == "geo_blocked":
+        return (
+            "Google Gemini API rejected this server's region (400 FAILED_PRECONDITION: User location is not supported). "
+            "Relocate backend hosting to a supported Google Gemini region such as Oregon (us-west) or Ohio (us-east), "
+            "or switch to Auto / Groq LPU mode."
+        )
+    if category == "auth_error":
+        return (
+            "Google API Gateway returned 401 (ACCESS_TOKEN_TYPE_UNSUPPORTED). "
+            "In Google Cloud Console under Credentials > API Restrictions, ensure "
+            "'Generative Language API' (not 'Gemini API') is checked, or select 'Don't restrict key'."
+        )
+    if category == "network_error":
+        return "External Google API connection unreachable. Using autonomous fallback engine."
+    if category == "daily_quota":
+        return "Google Gemini daily free-tier quota exceeded (429 / RPD limit). Failing over cleanly."
+    if category == "rate_limit":
+        return "Google Gemini rate limit reached (429 RESOURCE_EXHAUSTED)."
+    if category == "timeout":
+        return "Google Gemini request exceeded latency SLA timeout."
+    return f"Google Gemini upstream error ({err_str[:120].strip()})" if err_str else None
+
+
 class GeminiProvider(BaseLLMProvider):
     """Adapter for Google Gemini using official Google GenAI SDK."""
 
@@ -77,6 +137,7 @@ class GeminiProvider(BaseLLMProvider):
         media_parts: Optional[List[Dict[str, Any]]] = None,
         max_retries: Optional[int] = None,
         thinking_budget: Optional[int] = None,
+        allow_mock_fallback: bool = True,
     ) -> LLMResponse:
         """Generate response from configured Gemini model with retry, timing, and token metrics."""
         model_name = self.get_model_for_tier(model_tier)
@@ -170,40 +231,19 @@ class GeminiProvider(BaseLLMProvider):
                     raise ProviderException(f"Gemini call timed out after {effective_timeout} seconds.")
             except Exception as exc:
                 err_str = str(exc)
-                logger.warning(f"Gemini call error on attempt {attempt}/{retries}: {err_str}")
+                err_cat = classify_gemini_error(err_str)
+                logger.warning(f"Gemini call error ({err_cat}) on attempt {attempt}/{retries}: {err_str}")
 
                 # If specific model name was not found or 503 unavailable, switch to gemini-3.5-flash
-                if ("404" in err_str or "NOT_FOUND" in err_str or "not found" in err_str.lower() or "503" in err_str) and api_model != "gemini-3.5-flash":
+                if (err_cat == "model_not_found" or "503" in err_str) and api_model != "gemini-3.5-flash":
                     logger.info("404/503 encountered. Retrying with guaranteed gemini-3.5-flash")
                     model_name = "gemini-3.5-flash"
                     api_model = "gemini-3.5-flash"
                     continue
 
-                # If 401 unauthenticated, invalid API key, or offline/network resolution error, fallback gracefully to mock
-                is_auth_error = (
-                    "401" in err_str
-                    or "UNAUTHENTICATED" in err_str
-                    or "API key not valid" in err_str
-                    or "ACCESS_TOKEN_TYPE_UNSUPPORTED" in err_str
-                )
-                is_network_error = (
-                    "nodename nor servname" in err_str
-                    or "ConnectError" in err_str
-                    or "ConnectionError" in err_str
-                    or "gaierror" in err_str
-                )
-
-                if is_auth_error or is_network_error:
-                    notice = None
-                    if is_auth_error:
-                        notice = (
-                            "Google API Gateway returned 401 (ACCESS_TOKEN_TYPE_UNSUPPORTED). "
-                            "In Google Cloud Console under Credentials > API Restrictions, ensure "
-                            "'Generative Language API' (not 'Gemini API') is checked, or select 'Don't restrict key'."
-                        )
-                    elif is_network_error:
-                        notice = "External Google API connection unreachable. Using autonomous fallback engine."
-
+                # If 401 unauthenticated, invalid API key, or offline/network resolution error, fallback gracefully when allowed
+                if err_cat in ("auth_error", "network_error") and allow_mock_fallback:
+                    notice = build_gemini_notice(err_cat, err_str)
                     logger.warning(
                         f"Gemini API call unreachable or unauthenticated ({err_str}). "
                         "Gracefully falling back to autonomous intelligence engine."
@@ -217,15 +257,11 @@ class GeminiProvider(BaseLLMProvider):
                         media_parts=media_parts,
                     )
 
-                # Check if transient/retryable (skip backoff on hard daily quota exhaustion)
-                is_daily_quota = (
-                    "GenerateRequestsPerDay" in err_str
-                    or "free_tier_requests" in err_str
-                    or "PerDay" in err_str
-                )
-                if not is_daily_quota and (
-                    "429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "503" in err_str or "500" in err_str
-                ):
+                # Permanent geo-block or daily quota failure: do not waste retries
+                if err_cat in ("geo_blocked", "daily_quota", "auth_error", "network_error"):
+                    raise ProviderException(f"Gemini provider failure: {err_str}") from exc
+
+                if err_cat == "rate_limit" or "503" in err_str or "500" in err_str:
                     if attempt < retries:
                         await asyncio.sleep(backoff)
                         backoff *= 2.0
@@ -279,6 +315,7 @@ class GeminiProvider(BaseLLMProvider):
         media_parts: Optional[List[Dict[str, Any]]] = None,
         thinking_budget: Optional[int] = None,
         on_delta: Optional[Callable[[str], Any]] = None,
+        allow_mock_fallback: bool = True,
     ) -> LLMResponse:
         """Stream response tokens via on_delta callback and return full LLMResponse with usage metrics."""
         model_name = self.get_model_for_tier(model_tier)
@@ -384,29 +421,14 @@ class GeminiProvider(BaseLLMProvider):
             raise ProviderException(f"Gemini call timed out after {effective_timeout} seconds.")
         except Exception as exc:
             err_str = str(exc)
-            is_auth = (
-                "401" in err_str
-                or "UNAUTHENTICATED" in err_str
-                or "API key not valid" in err_str
-                or "ACCESS_TOKEN_TYPE_UNSUPPORTED" in err_str
-            )
-            is_net = (
-                "nodename nor servname" in err_str
-                or "ConnectError" in err_str
-                or "ConnectionError" in err_str
-                or "gaierror" in err_str
-            )
-            if (is_auth or is_net) and not chunks_text:
+            err_cat = classify_gemini_error(err_str)
+            if err_cat in ("auth_error", "network_error") and allow_mock_fallback and not chunks_text:
                 mock_res = await self._generate_mock(
                     prompt=prompt,
                     system_instruction=system_instruction,
                     model_name=model_name,
                     model_tier=model_tier,
-                    auth_notice=(
-                        "External Google API connection unreachable. Using autonomous fallback engine."
-                        if is_net
-                        else "Google API authentication error. Using autonomous fallback engine."
-                    ),
+                    auth_notice=build_gemini_notice(err_cat, err_str),
                     media_parts=media_parts,
                 )
                 if on_delta:
@@ -420,7 +442,7 @@ class GeminiProvider(BaseLLMProvider):
             raise ProviderException(f"Gemini provider failure: {err_str}") from exc
 
     async def health_check(self) -> Dict[str, Any]:
-        """Check availability and readiness of configured Gemini models."""
+        """Check live API reachability and readiness of configured Gemini models."""
         if self.mock_mode:
             return {
                 "status": "ready",
@@ -431,8 +453,21 @@ class GeminiProvider(BaseLLMProvider):
             }
 
         try:
-            # Lightweight probe
-            res = await self.generate("ping", model_tier="light", timeout=10.0)
+            # Lightweight strict live probe (no silent mock masking)
+            res = await self.generate(
+                "ping",
+                model_tier="light",
+                timeout=10.0,
+                max_retries=1,
+                allow_mock_fallback=False,
+            )
+            if res.raw_metadata.get("provider_mode") != "live":
+                return {
+                    "status": "degraded",
+                    "mode": str(res.raw_metadata.get("provider_mode", "fallback")),
+                    "provider": "google",
+                    "error": res.raw_metadata.get("auth_notice") or "Gemini returned fallback response",
+                }
             return {
                 "status": "connected",
                 "mode": "live",
@@ -441,11 +476,14 @@ class GeminiProvider(BaseLLMProvider):
                 "latency_ms": res.latency_ms,
             }
         except Exception as exc:
+            err_str = str(exc)
+            err_cat = classify_gemini_error(err_str)
             return {
-                "status": "degraded",
+                "status": "geo_blocked" if err_cat == "geo_blocked" else "degraded",
                 "mode": "live",
                 "provider": "google",
-                "error": str(exc),
+                "error_category": err_cat,
+                "error": build_gemini_notice(err_cat, err_str) or err_str,
             }
 
     async def _generate_mock(

@@ -18,6 +18,51 @@ from app.orchestrator.workflow_builder import compiled_workflow
 from app.routing.semantic_cache import semantic_cache
 from app.security.pii_firewall import pii_firewall
 
+def _rehydrate_partial_trace(
+    initial_state: NeuroRouteState,
+    execution_id: str,
+    total_duration_ms: float,
+) -> None:
+    """Recover complexity/router/tool telemetry recorded before a node exception."""
+    from app.observability.tracer import execution_tracer
+
+    trace_events = execution_tracer.get_trace(execution_id)
+    comp_outputs = dict(initial_state.get("component_outputs") or {})
+    tool_results = list(initial_state.get("tool_results") or [])
+    seen_tools = {t.get("tool_id") for t in tool_results if isinstance(t, dict)}
+
+    for evt in trace_events:
+        etype = evt.get("event_type")
+        payload = evt.get("payload") or {}
+        if etype == "COMPLEXITY_ESTIMATED":
+            if payload.get("task_type"):
+                initial_state["task_type"] = payload["task_type"]
+            if payload.get("level") is not None:
+                initial_state["complexity_level"] = int(payload["level"])
+            if payload.get("score") is not None:
+                initial_state["complexity_score"] = float(payload["score"])
+        elif etype == "ROUTE_DECIDED":
+            comp_outputs["router"] = dict(payload)
+            sel_comps = []
+            if payload.get("selected_model_id"):
+                sel_comps.append(payload["selected_model_id"])
+            for t in payload.get("selected_tools") or []:
+                if t not in sel_comps:
+                    sel_comps.append(t)
+            if sel_comps:
+                initial_state["selected_components"] = sel_comps
+        elif etype == "TOOL_COMPLETED" and isinstance(payload, dict):
+            tid = payload.get("tool_id")
+            if tid and tid not in seen_tools:
+                seen_tools.add(tid)
+                tool_results.append(payload)
+
+    initial_state["component_outputs"] = comp_outputs
+    initial_state["tool_results"] = tool_results
+    initial_state["confidence_score"] = 0.0
+    initial_state["total_latency"] = round(total_duration_ms / 1000.0, 3)
+
+
 NODE_COORDINATES = {
     "intake": {"x": 250, "y": 0},
     "cache_hit": {"x": 250, "y": 140},
@@ -256,12 +301,13 @@ class GraphExecutor:
                     final_state["execution_status"] = "COMPLETED"
             except asyncio.TimeoutError:
                 total_duration_ms = round((time.perf_counter() - start_wall_time) * 1000, 2)
+                _rehydrate_partial_trace(initial_state, execution_id, total_duration_ms)
                 initial_state["execution_status"] = "TERMINATED_BUDGET"
                 initial_state["termination_reason"] = "GUARDRAIL_MAX_EXECUTION_TIME"
+                initial_state["provider_mode"] = "error"
                 initial_state["final_answer"] = (
                     f"Execution halted safely: configured wall-clock timeout ({runtime_settings.get().execution_timeout_sec}s) exceeded."
                 )
-                initial_state["total_latency"] = round(total_duration_ms / 1000.0, 3)
                 final_state = initial_state
             except asyncio.CancelledError:
                 logger.info(f"[{execution_id}] Execution task cancelled by client disconnect.")
@@ -274,8 +320,10 @@ class GraphExecutor:
             except Exception as exc:
                 logger.error(f"LangGraph execution error: {exc}", exc_info=True)
                 total_duration_ms = round((time.perf_counter() - start_wall_time) * 1000, 2)
+                _rehydrate_partial_trace(initial_state, execution_id, total_duration_ms)
                 initial_state["execution_status"] = "FAILED"
                 initial_state["termination_reason"] = f"EXECUTION_ERROR: {str(exc)}"
+                initial_state["provider_mode"] = "error"
                 initial_state["final_answer"] = f"Execution failed: {str(exc)}"
                 final_state = initial_state
 
@@ -414,7 +462,7 @@ class GraphExecutor:
             model_label = (
                 f"Consensus Swarm ({round((consensus_info.get('agreement_score') or 0.9) * 100)}% Agree)"
                 if consensus_info.get("active")
-                else f"Model: {state.get('component_outputs', {}).get('model', {}).get('model_name', 'Gemini')}"
+                else f"Model: {state.get('component_outputs', {}).get('model', {}).get('model_name') or state.get('component_outputs', {}).get('router', {}).get('selected_model_id') or 'Provider Error'}"
             )
             label_map = {
                 "intake": "Request Intake",
@@ -427,7 +475,7 @@ class GraphExecutor:
                 "csv_analyzer": "CSV Analyzer",
                 "retrieval": "Document RAG",
                 "model": model_label,
-                "verifier": f"Verifier (Confidence: {state.get('confidence_score', 0.95)})",
+                "verifier": f"Verifier (Confidence: {state.get('confidence_score', 0.0)})",
                 "escalation": f"Escalator (Attempts: {state.get('escalation_count', 1)})",
                 "synthesizer": "Response Synthesizer",
             }
@@ -437,13 +485,19 @@ class GraphExecutor:
                 if nid in ["vision_analyzer", "audio_transcriber", "calculator", "python_sandbox", "csv_analyzer", "retrieval"]
                 else ("CONSENSUS" if nid == "model" and consensus_info.get("active") else "MODEL" if nid == "model" else "ORCHESTRATOR")
             )
+            exec_status = state.get("execution_status")
+            node_status = (
+                "completed"
+                if exec_status == "COMPLETED"
+                else ("failed" if exec_status == "FAILED" or (exec_status and "TERMINATED" in exec_status) else "running")
+            )
             nodes.append({
                 "id": nid,
                 "type": "customNode",
                 "position": pos,
                 "data": {
                     "label": label_map.get(nid, nid),
-                    "status": "completed" if state.get("execution_status") == "COMPLETED" else "running",
+                    "status": node_status,
                     "component_type": comp_type,
                 },
             })

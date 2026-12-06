@@ -61,15 +61,17 @@ export function ExecutionFlowPanel({
   const { isGemini, isGroq, isTools, toolName } = activeComponents;
   const { groqModel, geminiModel, activeTool } = specificModels;
 
+  const isFailed = result?.status === "FAILED";
+  const isHalted = Boolean(result?.status?.startsWith("TERMINATED"));
+
   return (
     <div
       id="execution-flow-panel"
       aria-hidden={isFlowCollapsed}
-      className={`w-full relative transition-all duration-300 ease-in-out shrink-0 ${
-        isFlowCollapsed
-          ? "hidden lg:block lg:w-0 lg:ml-0 lg:h-0 lg:opacity-0 lg:overflow-hidden lg:pointer-events-none"
-          : "lg:w-[41.666667%] lg:ml-6 lg:opacity-100 space-y-4"
-      }`}
+      className={`w-full relative transition-all duration-300 ease-in-out shrink-0 ${isFlowCollapsed
+        ? "hidden lg:block lg:w-0 lg:ml-0 lg:h-0 lg:opacity-0 lg:overflow-hidden lg:pointer-events-none"
+        : "lg:w-[41.666667%] lg:ml-6 lg:opacity-100 space-y-4"
+        }`}
     >
       {!isFlowCollapsed && (
         <button
@@ -95,31 +97,44 @@ export function ExecutionFlowPanel({
           </div>
           <span className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-nr-subtle text-nr-secondary border border-nr-strongBorder">
             <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                loading ? "bg-[#ff7a00] animate-ping" : result ? "bg-emerald-500" : "bg-nr-faint"
-              }`}
+              className={`w-1.5 h-1.5 rounded-full ${loading
+                ? "bg-[#ff7a00] animate-ping"
+                : isFailed
+                  ? "bg-rose-500"
+                  : isHalted
+                    ? "bg-amber-500"
+                    : result
+                      ? "bg-emerald-500"
+                      : "bg-nr-faint"
+                }`}
             />
-            {loading ? `Stage ${animatingStage}: Running` : result ? "Completed" : "Standby"}
+            {loading
+              ? `Stage ${animatingStage}: Running`
+              : isFailed
+                ? "Failed"
+                : isHalted
+                  ? "Halted"
+                  : result
+                    ? "Completed"
+                    : "Standby"}
           </span>
         </div>
 
         <div className="space-y-3 relative">
           {/* Stage 1: Input Intake */}
           <div
-            className={`p-3.5 rounded-2xl border transition-all ${
-              animatingStage >= 1
-                ? "bg-nr-surface dark:bg-[#111216] border-[#ff7a00]/60 shadow-[0_0_15px_rgba(255,122,0,0.12)]"
-                : "bg-nr-subtle border-nr-border"
-            }`}
+            className={`p-3.5 rounded-2xl border transition-all ${animatingStage >= 1
+              ? "bg-nr-surface dark:bg-[#111216] border-[#ff7a00]/60 shadow-[0_0_15px_rgba(255,122,0,0.12)]"
+              : "bg-nr-subtle border-nr-border"
+              }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div
-                  className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${
-                    animatingStage >= 1
-                      ? "bg-nr-elevated border-[#ff7a00]/50 text-[#ff7a00]"
-                      : "bg-nr-surface border-nr-strongBorder text-nr-faint"
-                  }`}
+                  className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${animatingStage >= 1
+                    ? "bg-nr-elevated border-[#ff7a00]/50 text-[#ff7a00]"
+                    : "bg-nr-surface border-nr-strongBorder text-nr-faint"
+                    }`}
                 >
                   <Upload className="w-3.5 h-3.5" />
                 </div>
@@ -131,11 +146,10 @@ export function ExecutionFlowPanel({
                 </div>
               </div>
               <span
-                className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
-                  animatingStage >= 1
-                    ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20"
-                    : "text-nr-faint bg-nr-surface border-nr-strongBorder"
-                }`}
+                className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${animatingStage >= 1
+                  ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20"
+                  : "text-nr-faint bg-nr-surface border-nr-strongBorder"
+                  }`}
               >
                 {animatingStage >= 1 ? "Parsed" : "Standby"}
               </span>
@@ -159,20 +173,18 @@ export function ExecutionFlowPanel({
 
           {/* Stage 2: Analyzing */}
           <div
-            className={`p-3.5 rounded-2xl border transition-all ${
-              animatingStage >= 2
-                ? "bg-nr-surface dark:bg-[#111216] border-cyan-500/60 dark:border-cyan-400/60 shadow-[0_0_15px_rgba(6,182,212,0.12)]"
-                : "bg-nr-subtle border-nr-border"
-            }`}
+            className={`p-3.5 rounded-2xl border transition-all ${animatingStage >= 2
+              ? "bg-nr-surface dark:bg-[#111216] border-cyan-500/60 dark:border-cyan-400/60 shadow-[0_0_15px_rgba(6,182,212,0.12)]"
+              : "bg-nr-subtle border-nr-border"
+              }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div
-                  className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${
-                    animatingStage >= 2
-                      ? "bg-cyan-50 dark:bg-[#131d24] border-cyan-300 dark:border-cyan-500/40 text-cyan-700 dark:text-cyan-400"
-                      : "bg-nr-surface border-nr-strongBorder text-nr-faint"
-                  }`}
+                  className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${animatingStage >= 2
+                    ? "bg-cyan-50 dark:bg-[#131d24] border-cyan-300 dark:border-cyan-500/40 text-cyan-700 dark:text-cyan-400"
+                    : "bg-nr-surface border-nr-strongBorder text-nr-faint"
+                    }`}
                 >
                   <Cpu className="w-3.5 h-3.5" />
                 </div>
@@ -182,23 +194,22 @@ export function ExecutionFlowPanel({
                     {result
                       ? `Classified: Level ${result.complexity_level} (${result.task_type || "Factual"})`
                       : animatingStage >= 2
-                      ? "Extracting AST features, syntax & complexity scale"
-                      : "Awaiting incoming request payload"}
+                        ? "Extracting AST features, syntax & complexity scale"
+                        : "Awaiting incoming request payload"}
                   </div>
                 </div>
               </div>
               <span
-                className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
-                  animatingStage >= 2
-                    ? "text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-500/10 border-cyan-200 dark:border-cyan-500/20"
-                    : "text-nr-faint bg-nr-surface border-nr-strongBorder"
-                }`}
+                className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${animatingStage >= 2
+                  ? "text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-500/10 border-cyan-200 dark:border-cyan-500/20"
+                  : "text-nr-faint bg-nr-surface border-nr-strongBorder"
+                  }`}
               >
                 {result
                   ? `Score ${result.complexity_score.toFixed(2)}`
                   : animatingStage >= 2
-                  ? "Analyzing..."
-                  : "Standby"}
+                    ? "Analyzing..."
+                    : "Standby"}
               </span>
             </div>
           </div>
@@ -220,20 +231,18 @@ export function ExecutionFlowPanel({
 
           {/* Stage 3: Thinking */}
           <div
-            className={`p-3.5 rounded-2xl border transition-all ${
-              animatingStage >= 3
-                ? "bg-nr-surface dark:bg-[#111216] border-[#ff7a00]/70 shadow-[0_0_20px_rgba(255,122,0,0.16)]"
-                : "bg-nr-subtle border-nr-border"
-            }`}
+            className={`p-3.5 rounded-2xl border transition-all ${animatingStage >= 3
+              ? "bg-nr-surface dark:bg-[#111216] border-[#ff7a00]/70 shadow-[0_0_20px_rgba(255,122,0,0.16)]"
+              : "bg-nr-subtle border-nr-border"
+              }`}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div
-                  className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${
-                    animatingStage >= 3
-                      ? "bg-nr-elevated border-[#ff7a00]/50 text-nr-accent"
-                      : "bg-nr-surface border-nr-strongBorder text-nr-faint"
-                  }`}
+                  className={`w-7 h-7 rounded-lg border flex items-center justify-center transition-colors ${animatingStage >= 3
+                    ? "bg-nr-elevated border-[#ff7a00]/50 text-nr-accent"
+                    : "bg-nr-surface border-nr-strongBorder text-nr-faint"
+                    }`}
                 >
                   <BrainCircuit className="w-3.5 h-3.5" />
                 </div>
@@ -247,11 +256,10 @@ export function ExecutionFlowPanel({
                 </div>
               </div>
               <span
-                className={`text-[10px] font-mono px-2 py-0.5 rounded-md border font-bold ${
-                  animatingStage >= 3
-                    ? "text-nr-accent bg-[#ff7a00]/10 border-[#ff7a00]/30"
-                    : "text-nr-faint bg-nr-surface border-nr-strongBorder"
-                }`}
+                className={`text-[10px] font-mono px-2 py-0.5 rounded-md border font-bold ${animatingStage >= 3
+                  ? "text-nr-accent bg-[#ff7a00]/10 border-[#ff7a00]/30"
+                  : "text-nr-faint bg-nr-surface border-nr-strongBorder"
+                  }`}
               >
                 LangGraph DAG
               </span>
@@ -277,8 +285,8 @@ export function ExecutionFlowPanel({
                   isGemini && animatingStage === 4
                     ? "#ff7a00"
                     : loading && animatingStage >= 3
-                    ? "#ff7a00"
-                    : inactiveStroke
+                      ? "#ff7a00"
+                      : inactiveStroke
                 }
                 strokeWidth={isGemini && animatingStage === 4 ? "3" : "2"}
                 fill="none"
@@ -286,8 +294,8 @@ export function ExecutionFlowPanel({
                   loading && animatingStage >= 3
                     ? "animate-flow-beam-orange"
                     : isGemini && animatingStage === 4
-                    ? "animate-flow-beam-orange"
-                    : ""
+                      ? "animate-flow-beam-orange"
+                      : ""
                 }
               />
               <path
@@ -296,8 +304,8 @@ export function ExecutionFlowPanel({
                   isGroq && animatingStage === 4
                     ? "#06b6d4"
                     : loading && animatingStage >= 3
-                    ? "#06b6d4"
-                    : inactiveStroke
+                      ? "#06b6d4"
+                      : inactiveStroke
                 }
                 strokeWidth={isGroq && animatingStage === 4 ? "3" : "2"}
                 fill="none"
@@ -305,8 +313,8 @@ export function ExecutionFlowPanel({
                   loading && animatingStage >= 3
                     ? "animate-flow-beam-cyan"
                     : isGroq && animatingStage === 4
-                    ? "animate-flow-beam-cyan"
-                    : ""
+                      ? "animate-flow-beam-cyan"
+                      : ""
                 }
               />
               <path
@@ -315,8 +323,8 @@ export function ExecutionFlowPanel({
                   isTools && animatingStage === 4
                     ? "#10b981"
                     : loading && animatingStage >= 3
-                    ? "#10b981"
-                    : inactiveStroke
+                      ? "#10b981"
+                      : inactiveStroke
                 }
                 strokeWidth={isTools && animatingStage === 4 ? "3" : "2"}
                 fill="none"
@@ -324,8 +332,8 @@ export function ExecutionFlowPanel({
                   loading && animatingStage >= 3
                     ? "animate-flow-beam-emerald"
                     : isTools && animatingStage === 4
-                    ? "animate-flow-beam-emerald"
-                    : ""
+                      ? "animate-flow-beam-emerald"
+                      : ""
                 }
               />
             </svg>
@@ -336,33 +344,33 @@ export function ExecutionFlowPanel({
             <button
               type="button"
               onClick={() => setActiveInspectionPillar("gemini")}
-              className={`p-3 rounded-2xl border flex flex-col justify-between transition-all text-left relative ${
-                isGemini && animatingStage === 4
-                  ? "bg-amber-50 dark:bg-[#16171f] border-[#ff7a00] shadow-[0_0_20px_rgba(255,122,0,0.22)] animate-pulse-glow-amber"
-                  : activeInspectionPillar === "gemini"
+              className={`p-3 rounded-2xl border flex flex-col justify-between transition-all text-left relative ${isGemini && animatingStage === 4
+                ? "bg-amber-50 dark:bg-[#16171f] border-[#ff7a00] shadow-[0_0_20px_rgba(255,122,0,0.22)] animate-pulse-glow-amber"
+                : activeInspectionPillar === "gemini"
                   ? "bg-nr-surface dark:bg-[#14151b] border-[#ff7a00]/45"
                   : "bg-nr-subtle border-nr-border opacity-75 hover:opacity-100"
-              }`}
+                }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <Sparkles className={`w-4 h-4 ${isGemini && animatingStage === 4 ? "text-[#ff7a00]" : "text-nr-muted"}`} />
                   <span
-                    className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                      isGemini && animatingStage === 4
-                        ? "bg-[#ff7a00] text-white"
-                        : loading && animatingStage >= 3
+                    className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isGemini && animatingStage === 4
+                      ? "bg-[#ff7a00] text-white"
+                      : loading && animatingStage >= 3
                         ? "bg-nr-elevated text-nr-secondary"
                         : "bg-nr-surface text-nr-faint border border-nr-subtleBorder"
-                    }`}
+                      }`}
                   >
                     {isGemini && animatingStage === 4
-                      ? result?.fallback_triggered
-                        ? "Failover Route"
-                        : "Active Route"
+                      ? isFailed
+                        ? "Failed"
+                        : result?.fallback_triggered
+                          ? "Failover Route"
+                          : "Active Route"
                       : loading && animatingStage >= 3
-                      ? "Evaluating"
-                      : "Bypassed"}
+                        ? "Evaluating"
+                        : "Bypassed"}
                   </span>
                 </div>
                 <div className="text-xs font-bold text-nr-ink mt-1">Google Gemini</div>
@@ -379,31 +387,29 @@ export function ExecutionFlowPanel({
             <button
               type="button"
               onClick={() => setActiveInspectionPillar("groq")}
-              className={`p-3 rounded-2xl border flex flex-col justify-between transition-all text-left relative ${
-                isGroq && animatingStage === 4
-                  ? "bg-cyan-50 dark:bg-[#0c1820] border-cyan-500 dark:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.22)] animate-pulse-glow-cyan"
-                  : activeInspectionPillar === "groq"
+              className={`p-3 rounded-2xl border flex flex-col justify-between transition-all text-left relative ${isGroq && animatingStage === 4
+                ? "bg-cyan-50 dark:bg-[#0c1820] border-cyan-500 dark:border-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.22)] animate-pulse-glow-cyan"
+                : activeInspectionPillar === "groq"
                   ? "bg-cyan-50/50 dark:bg-[#0e161c] border-cyan-500/40"
                   : "bg-nr-subtle border-nr-border opacity-75 hover:opacity-100"
-              }`}
+                }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <Zap className={`w-4 h-4 ${isGroq && animatingStage === 4 ? "text-cyan-600 dark:text-cyan-400" : "text-nr-muted"}`} />
                   <span
-                    className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                      isGroq && animatingStage === 4
-                        ? "bg-cyan-600 dark:bg-cyan-500 text-white dark:text-black font-extrabold"
-                        : loading && animatingStage >= 3
+                    className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isGroq && animatingStage === 4
+                      ? "bg-cyan-600 dark:bg-cyan-500 text-white dark:text-black font-extrabold"
+                      : loading && animatingStage >= 3
                         ? "bg-nr-elevated text-nr-secondary"
                         : "bg-nr-surface text-nr-faint border border-nr-subtleBorder"
-                    }`}
+                      }`}
                   >
                     {isGroq && animatingStage === 4
                       ? "Active Route"
                       : loading && animatingStage >= 3
-                      ? "Evaluating"
-                      : "Bypassed"}
+                        ? "Evaluating"
+                        : "Bypassed"}
                   </span>
                 </div>
                 <div className="text-xs font-bold text-nr-ink mt-1">Groq LPU</div>
@@ -420,31 +426,29 @@ export function ExecutionFlowPanel({
             <button
               type="button"
               onClick={() => setActiveInspectionPillar("tools")}
-              className={`p-3 rounded-2xl border flex flex-col justify-between transition-all text-left relative ${
-                isTools && animatingStage === 4
-                  ? "bg-emerald-50 dark:bg-[#0d1a16] border-emerald-500 dark:border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.22)] animate-pulse-glow-emerald"
-                  : activeInspectionPillar === "tools"
+              className={`p-3 rounded-2xl border flex flex-col justify-between transition-all text-left relative ${isTools && animatingStage === 4
+                ? "bg-emerald-50 dark:bg-[#0d1a16] border-emerald-500 dark:border-emerald-400 shadow-[0_0_20px_rgba(16,185,129,0.22)] animate-pulse-glow-emerald"
+                : activeInspectionPillar === "tools"
                   ? "bg-emerald-50/50 dark:bg-[#0e1714] border-emerald-500/40"
                   : "bg-nr-subtle border-nr-border opacity-75 hover:opacity-100"
-              }`}
+                }`}
             >
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <Binary className={`w-4 h-4 ${isTools && animatingStage === 4 ? "text-emerald-600 dark:text-emerald-400" : "text-nr-muted"}`} />
                   <span
-                    className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                      isTools && animatingStage === 4
-                        ? "bg-emerald-600 dark:bg-emerald-500 text-white dark:text-black font-extrabold"
-                        : loading && animatingStage >= 3
+                    className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isTools && animatingStage === 4
+                      ? "bg-emerald-600 dark:bg-emerald-500 text-white dark:text-black font-extrabold"
+                      : loading && animatingStage >= 3
                         ? "bg-nr-elevated text-nr-secondary"
                         : "bg-nr-surface text-nr-faint border border-nr-subtleBorder"
-                    }`}
+                      }`}
                   >
                     {isTools && animatingStage === 4
                       ? "Active Tool"
                       : loading && animatingStage >= 3
-                      ? "Evaluating"
-                      : "Bypassed"}
+                        ? "Evaluating"
+                        : "Bypassed"}
                   </span>
                 </div>
                 <div className="text-xs font-bold text-nr-ink mt-1">Internal Tools</div>
@@ -484,8 +488,8 @@ export function ExecutionFlowPanel({
                 {activeInspectionPillar === "groq"
                   ? "2 Models Available"
                   : activeInspectionPillar === "gemini"
-                  ? "3 Models Available"
-                  : "6 Native Tools Available"}
+                    ? "3 Models Available"
+                    : "6 Native Tools Available"}
               </span>
             </div>
 
@@ -496,21 +500,20 @@ export function ExecutionFlowPanel({
                   { id: "openai/gpt-oss-120b", label: "GPT-OSS 120B", note: "~250ms reasoning", cost: "$0.150 / 1M" },
                 ].map((m) => {
                   const selected = groqModel === m.id && animatingStage === 4;
+
                   return (
                     <div
                       key={m.id}
-                      className={`p-2.5 rounded-xl border transition-all ${
-                        selected
-                          ? "bg-cyan-50 dark:bg-[#0b161c] border-cyan-500 dark:border-cyan-400/80 shadow-[0_0_12px_rgba(6,182,212,0.2)]"
-                          : "bg-nr-surface dark:bg-[#111216] border-nr-border opacity-85"
-                      }`}
+                      className={`p-2.5 rounded-xl border transition-all ${selected
+                        ? "bg-cyan-50 dark:bg-[#0b161c] border-cyan-500 dark:border-cyan-400/80 shadow-[0_0_12px_rgba(6,182,212,0.2)]"
+                        : "bg-nr-surface dark:bg-[#111216] border-nr-border opacity-85"
+                        }`}
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-nr-ink">{m.label}</span>
                         <span
-                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                            selected ? "bg-cyan-600 dark:bg-cyan-500 text-white dark:text-black font-extrabold" : "bg-nr-subtle text-nr-faint"
-                          }`}
+                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${selected ? "bg-cyan-600 dark:bg-cyan-500 text-white dark:text-black font-extrabold" : "bg-nr-subtle text-nr-faint"
+                            }`}
                         >
                           {selected ? "Selected" : "Standby"}
                         </span>
@@ -564,18 +567,16 @@ export function ExecutionFlowPanel({
                 ].map((m) => (
                   <div
                     key={m.id}
-                    className={`p-2 rounded-xl border transition-all ${
-                      m.active
-                        ? "bg-amber-50 dark:bg-[#17141f] border-[#ff7a00] shadow-[0_0_12px_rgba(255,122,0,0.2)]"
-                        : "bg-nr-surface dark:bg-[#111216] border-nr-border opacity-85"
-                    }`}
+                    className={`p-2 rounded-xl border transition-all ${m.active
+                      ? "bg-amber-50 dark:bg-[#17141f] border-[#ff7a00] shadow-[0_0_12px_rgba(255,122,0,0.2)]"
+                      : "bg-nr-surface dark:bg-[#111216] border-nr-border opacity-85"
+                      }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-nr-ink truncate">{m.title}</span>
                       <span
-                        className={`text-[8.5px] font-bold px-1 py-0.5 rounded ${
-                          m.active ? "bg-[#ff7a00] text-white" : "bg-nr-subtle text-nr-faint"
-                        }`}
+                        className={`text-[8.5px] font-bold px-1 py-0.5 rounded ${m.active ? "bg-[#ff7a00] text-white" : "bg-nr-subtle text-nr-faint"
+                          }`}
                       >
                         {m.active ? "Active" : "Standby"}
                       </span>
@@ -641,40 +642,37 @@ export function ExecutionFlowPanel({
                 ].map((t) => (
                   <div
                     key={t.key}
-                    className={`p-2 rounded-xl border transition-all ${
-                      t.executed
-                        ? t.tone === "pink"
-                          ? "bg-pink-50 dark:bg-[#1a1019] border-pink-500 dark:border-pink-400 shadow-[0_0_12px_rgba(236,72,153,0.2)]"
-                          : t.tone === "cyan"
+                    className={`p-2 rounded-xl border transition-all ${t.executed
+                      ? t.tone === "pink"
+                        ? "bg-pink-50 dark:bg-[#1a1019] border-pink-500 dark:border-pink-400 shadow-[0_0_12px_rgba(236,72,153,0.2)]"
+                        : t.tone === "cyan"
                           ? "bg-cyan-50 dark:bg-[#0c1820] border-cyan-500 dark:border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.2)]"
                           : "bg-emerald-50 dark:bg-[#0b1812] border-emerald-500 dark:border-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
-                        : "bg-nr-surface dark:bg-[#111216] border-nr-border opacity-85"
-                    }`}
+                      : "bg-nr-surface dark:bg-[#111216] border-nr-border opacity-85"
+                      }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-nr-ink">{t.title}</span>
                       <span
-                        className={`text-[8.5px] font-bold px-1 py-0.5 rounded ${
-                          t.executed
-                            ? t.tone === "pink"
-                              ? "bg-pink-600 dark:bg-pink-500 text-white font-extrabold"
-                              : t.tone === "cyan"
+                        className={`text-[8.5px] font-bold px-1 py-0.5 rounded ${t.executed
+                          ? t.tone === "pink"
+                            ? "bg-pink-600 dark:bg-pink-500 text-white font-extrabold"
+                            : t.tone === "cyan"
                               ? "bg-cyan-600 dark:bg-cyan-500 text-white dark:text-black font-extrabold"
                               : "bg-emerald-600 dark:bg-emerald-500 text-white dark:text-black font-extrabold"
-                            : "bg-nr-subtle text-nr-faint"
-                        }`}
+                          : "bg-nr-subtle text-nr-faint"
+                          }`}
                       >
                         {t.executed ? "Executed" : "Standby"}
                       </span>
                     </div>
                     <div
-                      className={`text-[9.5px] mt-1 ${
-                        t.tone === "pink"
-                          ? "text-pink-700 dark:text-pink-400"
-                          : t.tone === "cyan"
+                      className={`text-[9.5px] mt-1 ${t.tone === "pink"
+                        ? "text-pink-700 dark:text-pink-400"
+                        : t.tone === "cyan"
                           ? "text-cyan-700 dark:text-cyan-400"
                           : "text-emerald-700 dark:text-emerald-400"
-                      }`}
+                        }`}
                     >
                       {t.desc}
                     </div>

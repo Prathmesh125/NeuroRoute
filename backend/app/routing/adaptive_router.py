@@ -175,22 +175,36 @@ class AdaptiveRouter:
         if not circuit_breaker.can_execute(model_meta.model_id):
             cb_stat = circuit_breaker.get_status(model_meta.model_id)
             bypassed_id = model_meta.model_id
-            # Step down tier proactively before paying wasted upstream latency
-            fallback_tier = "standard" if final_tier == "advanced" else "light"
-            candidate = (
-                component_registry.get_model_for_tier_and_provider(fallback_tier, preferred_prov)
-                if preferred_prov
-                else component_registry.get_model_for_tier(fallback_tier)
-            )
-            if not circuit_breaker.can_execute(candidate.model_id):
-                fallback_tier = "light"
-                candidate = (
-                    component_registry.get_model_for_tier_and_provider("light", preferred_prov)
-                    if preferred_prov
-                    else component_registry.get_model_for_tier("light")
-                )
-            if candidate.model_id != bypassed_id:
-                final_tier = fallback_tier
+            candidate = model_meta
+            chosen_tier = final_tier
+
+            if not preferred_prov:
+                # Auto mode: cross-route to any healthy model at same tier first, then standard -> light (e.g. Groq LPU)
+                search_tiers = [final_tier] + [t for t in ("standard", "light") if t != final_tier]
+                all_models = component_registry.list_models()
+                for st in search_tiers:
+                    healthy_same_tier = [
+                        m for m in all_models
+                        if m.tier == st
+                        and m.enabled
+                        and m.availability == "available"
+                        and m.model_id != bypassed_id
+                        and circuit_breaker.can_execute(m.model_id)
+                    ]
+                    if healthy_same_tier:
+                        candidate = healthy_same_tier[0]
+                        chosen_tier = st
+                        break
+            else:
+                fallback_tier = "standard" if final_tier == "advanced" else "light"
+                candidate = component_registry.get_model_for_tier_and_provider(fallback_tier, preferred_prov)
+                chosen_tier = fallback_tier
+                if not circuit_breaker.can_execute(candidate.model_id):
+                    chosen_tier = "light"
+                    candidate = component_registry.get_model_for_tier_and_provider("light", preferred_prov)
+
+            if candidate.model_id != bypassed_id and circuit_breaker.can_execute(candidate.model_id):
+                final_tier = chosen_tier
                 model_meta = candidate
                 constraints_applied["circuit_breaker_bypassed"] = {
                     "model_id": bypassed_id,

@@ -70,3 +70,21 @@ def test_circuit_manual_reset() -> None:
 
     breaker.reset()
     assert breaker.can_execute("m2") is True
+
+
+def test_circuit_provider_geo_block_trips_all_sibling_models() -> None:
+    """Verify 400 FAILED_PRECONDITION immediately opens all sibling Gemini model circuits."""
+    breaker = ModelCircuitBreakerRegistry()
+    models = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.6-flash"]
+
+    breaker.record_provider_geo_block(
+        models,
+        reason="400 FAILED_PRECONDITION: User location is not supported",
+        cooldown_seconds=900.0,
+    )
+
+    for m in models:
+        st = breaker.get_status(m)
+        assert st["circuit_state"] == "OPEN"
+        assert "FAILED_PRECONDITION" in (st["open_reason"] or "")
+        assert breaker.can_execute(m) is False

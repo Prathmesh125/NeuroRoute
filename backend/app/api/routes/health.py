@@ -311,9 +311,21 @@ async def ping_system(db: AsyncSession = Depends(get_db)) -> PingResponse:
     if settings.GEMINI_API_KEY:
         try:
             gem_provider = registry.get_provider("google")
-            gem_ok = await gem_provider.health_check()
+            gem_hc = await gem_provider.health_check()
             gem_ms = round((time.perf_counter() - t0_gem) * 1000, 1)
-            gem_st = "connected" if gem_ok else "unreachable"
+            if isinstance(gem_hc, dict):
+                raw_st = str(gem_hc.get("status", "unknown"))
+                if raw_st == "connected":
+                    gem_st = "connected"
+                elif raw_st == "ready":
+                    gem_st = "mock_offline"
+                elif raw_st == "geo_blocked":
+                    gem_st = "geo_blocked: Render region unsupported by Google Gemini (move to Oregon/Ohio)"
+                else:
+                    err_snippet = str(gem_hc.get("error") or raw_st)[:90]
+                    gem_st = f"degraded: {err_snippet}"
+            else:
+                gem_st = "connected" if gem_hc else "unreachable"
         except Exception:
             gem_ms = round((time.perf_counter() - t0_gem) * 1000, 1)
             gem_st = "offline_fallback"
@@ -326,9 +338,19 @@ async def ping_system(db: AsyncSession = Depends(get_db)) -> PingResponse:
     if settings.GROQ_API_KEY:
         try:
             groq_provider = registry.get_provider("groq")
-            groq_ok = await groq_provider.health_check()
+            groq_hc = await groq_provider.health_check()
             groq_ms = round((time.perf_counter() - t0_groq) * 1000, 1)
-            groq_st = "connected" if groq_ok else "unreachable"
+            if isinstance(groq_hc, dict):
+                raw_st = str(groq_hc.get("status", "unknown"))
+                if raw_st == "connected":
+                    groq_st = "connected"
+                elif raw_st == "ready":
+                    groq_st = "mock_offline"
+                else:
+                    err_snippet = str(groq_hc.get("error") or raw_st)[:90]
+                    groq_st = f"degraded: {err_snippet}"
+            else:
+                groq_st = "connected" if groq_hc else "unreachable"
         except Exception:
             groq_ms = round((time.perf_counter() - t0_groq) * 1000, 1)
             groq_st = "offline"

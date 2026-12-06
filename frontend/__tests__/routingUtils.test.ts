@@ -102,4 +102,27 @@ describe("routingUtils", () => {
     const fRationale = generateRationale(failoverExec, "auto", fActive, getSpecificActiveModels(failoverExec, fActive));
     expect(fRationale.whyChosen).toContain("stepped down to gemini-3.5-flash");
   });
+
+  it("handles FAILED executions cleanly without attributing active Gemini route", () => {
+    const failedExec = makeExecution({
+      status: "FAILED",
+      provider_mode: "error",
+      confidence_score: 0,
+      total_latency: 0.28,
+      selected_components: [],
+      termination_reason:
+        "EXECUTION_ERROR: Gemini provider failure: 400 FAILED_PRECONDITION. User location is not supported for the API use.",
+      final_answer:
+        "Execution failed: Gemini provider failure: 400 FAILED_PRECONDITION. User location is not supported for the API use.",
+    });
+
+    const active = determineActiveComponents(failedExec);
+    expect(active.isGemini).toBe(false);
+    expect(active.isGroq).toBe(false);
+
+    const models = getSpecificActiveModels(failedExec, active);
+    const rationale = generateRationale(failedExec, "auto", active, models);
+    expect(rationale.whyChosen).toContain("400 FAILED_PRECONDITION");
+    expect(rationale.whyNotOthers.join(" ")).toContain("Oregon");
+  });
 });

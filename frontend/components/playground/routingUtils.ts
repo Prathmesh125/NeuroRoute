@@ -126,6 +126,7 @@ export function determineActiveComponents(result: ExecutionResponse | null): Act
   );
   const hasGeminiInComps = comps.some((c) => c.toLowerCase().includes("gemini"));
 
+  const isFailed = result.status === "FAILED" || result.provider_mode === "error";
   let isGroq = false;
   let isGemini = false;
 
@@ -135,7 +136,7 @@ export function determineActiveComponents(result: ExecutionResponse | null): Act
     isGemini = true;
   } else if (hasGroqInComps) {
     isGroq = true;
-  } else {
+  } else if (!isFailed) {
     isGemini = true;
   }
 
@@ -229,6 +230,29 @@ export function generateRationale(
   const { isGemini, isTools, toolName } = active;
   const { groqModel, geminiModel } = models;
   const latencyMs = Math.round(total_latency * 1000);
+
+  if (result.status === "FAILED" || result.provider_mode === "error") {
+    const errText = result.termination_reason || result.final_answer || "Upstream provider execution failed.";
+    const isGeoBlocked =
+      errText.includes("FAILED_PRECONDITION") || errText.toLowerCase().includes("location is not supported");
+    return {
+      whyChosen: isGeoBlocked
+        ? `Execution failed at Google Gemini API (${latencyMs}ms): Server region is blocked (400 FAILED_PRECONDITION — User location is not supported).`
+        : `Execution failed during Level ${complexity_level} (${task_type || "factual"}) orchestration after ${latencyMs}ms.`,
+      whyNotOthers: isGeoBlocked
+        ? [
+            "Action Required: Relocate backend hosting (e.g., Render) to Oregon (us-west) or Ohio (us-east) to enable direct Gemini access.",
+            "Immediate Workaround: Use 'Auto' or 'Groq LPU' in the composer selector to route smoothly via hardware-accelerated Groq LPUs.",
+            `Raw Upstream Diagnostic: ${errText.slice(0, 160)}`,
+          ]
+        : [
+            `Failure Detail: ${errText.slice(0, 180)}`,
+            result.fallback_reason
+              ? `Failover Attempted: ${result.fallback_reason}`
+              : "Verification & confidence scoring halted safely with 0.0% confidence.",
+          ],
+    };
+  }
 
   if (result.consensus_result?.active) {
     const agPct = Math.round((result.consensus_result.agreement_score || 0.85) * 100);

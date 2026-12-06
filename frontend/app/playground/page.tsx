@@ -358,7 +358,13 @@ export default function PlaygroundPage() {
 
               <div className="p-2.5 rounded-xl bg-nr-subtle border border-nr-border">
                 <div className="text-[10px] font-bold text-nr-muted uppercase tracking-wider">Confidence</div>
-                <div className="text-base font-black text-nr-accent font-mono mt-1">
+                <div
+                  className={`text-base font-black font-mono mt-1 ${
+                    result?.status === "FAILED"
+                      ? "text-rose-600 dark:text-rose-400"
+                      : "text-nr-accent"
+                  }`}
+                >
                   {result ? `${(result.confidence_score * 100).toFixed(1)}%` : "—"}
                 </div>
               </div>

@@ -48,3 +48,30 @@ async def test_cors_preflight_allows_vercel_deployment(client: AsyncClient, orig
     assert response.status_code == 200
     assert response.headers.get("access-control-allow-origin") == origin
 
+
+@pytest.mark.asyncio
+async def test_system_ping_reports_geo_blocked_accurately(client: AsyncClient, monkeypatch) -> None:
+    """Verify /system/ping surfaces geo_blocked or degraded status instead of truthy-dict connected lies."""
+    from app.core.config import settings
+    from app.providers.registry import registry
+
+    gem_provider = registry.get_provider("google")
+
+    async def fake_geo_blocked_hc():
+        return {
+            "status": "geo_blocked",
+            "mode": "live",
+            "provider": "google",
+            "error_category": "geo_blocked",
+            "error": "User location is not supported",
+        }
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "AIzaSyFakeTestKeyForDiagnostic")
+    monkeypatch.setattr(gem_provider, "health_check", fake_geo_blocked_hc)
+
+    res = await client.post("/api/v1/system/ping")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["gemini_status"].startswith("geo_blocked")
+    assert body["gemini_status"] != "connected"
+

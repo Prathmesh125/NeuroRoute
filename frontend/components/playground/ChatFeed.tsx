@@ -91,7 +91,12 @@ export function ChatFeed({
                   <span className="text-[11px] font-bold text-nr-ink tracking-wide">
                     NeuroRoute AI
                   </span>
-                  {msg.telemetry?.consensus_result?.active ? (
+                  {msg.telemetry?.status === "FAILED" || msg.content.startsWith("Execution failed:") ? (
+                    <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-500/25 flex items-center gap-1">
+                      <AlertCircle className="w-2.5 h-2.5" />
+                      Execution Failed
+                    </span>
+                  ) : msg.telemetry?.consensus_result?.active ? (
                     <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/15 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-400/30 flex items-center gap-1">
                       <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                       Consensus · {Math.round((msg.telemetry.consensus_result.agreement_score || 0.85) * 100)}% Agreement
@@ -286,6 +291,13 @@ export function ChatFeed({
                   <div className="text-amber-700 dark:text-amber-200/85">
                     {msg.telemetry.fallback_reason || msg.telemetry.auth_notice}
                   </div>
+                  {msg.telemetry.auth_notice &&
+                    msg.telemetry.fallback_reason &&
+                    msg.telemetry.auth_notice !== msg.telemetry.fallback_reason && (
+                      <div className="text-amber-700/90 dark:text-amber-200/75 pt-0.5">
+                        {msg.telemetry.auth_notice}
+                      </div>
+                    )}
                 </div>
               </div>
             ) : msg.telemetry?.auth_notice ? (

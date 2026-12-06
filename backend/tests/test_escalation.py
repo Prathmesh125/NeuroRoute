@@ -509,3 +509,140 @@ async def test_editable_settings_persistence_and_guardrail_enforcement(client):
     assert rst_res.json()["enable_semantic_cache"] is True
 
 
+@pytest.mark.asyncio
+async def test_auto_mode_fails_over_to_groq_on_gemini_geo_block(monkeypatch):
+    """Verify 400 FAILED_PRECONDITION aborts sibling Gemini retries, opens all Gemini circuits, and succeeds via Groq."""
+    from app.core.config import settings
+    from app.core.exceptions import ProviderException
+    from app.orchestrator import nodes
+    from app.providers.base import LLMResponse
+    from app.routing.circuit_breaker import circuit_breaker
+
+    circuit_breaker.reset()
+    gem_calls = []
+
+    async def fake_gem_fail(prompt, system_instruction=None, model_tier="light", **kwargs):
+        gem_calls.append(model_tier)
+        raise ProviderException(
+            "Gemini provider failure: 400 FAILED_PRECONDITION. "
+            "{'error': {'code': 400, 'message': 'User location is not supported for the API use.', 'status': 'FAILED_PRECONDITION'}}"
+        )
+
+    async def fake_groq_ok(prompt, system_instruction=None, model_tier="standard", **kwargs):
+        return LLMResponse(
+            content="Tokyo is the capital city of Japan.",
+            prompt_tokens=12,
+            completion_tokens=8,
+            total_tokens=20,
+            latency_ms=135.0,
+            model_name="openai/gpt-oss-120b",
+            provider_name="groq",
+            cost_usd=0.00001,
+            raw_metadata={"provider_mode": "live_groq_lpu"},
+        )
+
+    monkeypatch.setattr(nodes.gemini_provider, "generate", fake_gem_fail)
+    monkeypatch.setattr(nodes.groq_provider, "is_available", lambda: True)
+    monkeypatch.setattr(nodes.groq_provider, "generate", fake_groq_ok)
+
+    try:
+        out = await nodes._execute_gemini_with_stepdown(
+            prompt="What is the capital city of Japan?",
+            system_instruction="Be concise",
+            start_tier="light",
+            allow_groq_fallback=True,
+            skip_open_circuits=True,
+        )
+        assert out["response"].provider_name == "groq"
+        assert "Tokyo" in out["response"].content
+        assert out["fallback_triggered"] is True
+        assert "FAILED_PRECONDITION" in (out["fallback_reason"] or "")
+        assert gem_calls == ["light"]
+        assert circuit_breaker.can_execute(settings.GEMINI_MODEL_LIGHT) is False
+        assert circuit_breaker.can_execute(settings.GEMINI_MODEL_STANDARD) is False
+        assert circuit_breaker.can_execute(settings.GEMINI_MODEL_ADVANCED) is False
+    finally:
+        circuit_breaker.reset()
+
+
+@pytest.mark.asyncio
+async def test_google_lock_geo_block_returns_actionable_notice_instead_of_crash(monkeypatch):
+    """Verify strict google preference surfaces actionable Oregon/Ohio region notice instead of raising raw 400 JSON."""
+    from app.core.exceptions import ProviderException
+    from app.orchestrator import nodes
+    from app.routing.circuit_breaker import circuit_breaker
+
+    circuit_breaker.reset()
+
+    async def fake_gem_fail(prompt, system_instruction=None, model_tier="light", **kwargs):
+        raise ProviderException(
+            "Gemini provider failure: 400 FAILED_PRECONDITION. "
+            "{'error': {'code': 400, 'message': 'User location is not supported for the API use.', 'status': 'FAILED_PRECONDITION'}}"
+        )
+
+    monkeypatch.setattr(nodes.gemini_provider, "generate", fake_gem_fail)
+
+    try:
+        out = await nodes._execute_gemini_with_stepdown(
+            prompt="What is the capital city of Japan?",
+            system_instruction="Be concise",
+            start_tier="light",
+            allow_groq_fallback=False,
+            graceful_autonomous_on_geo_or_auth=True,
+        )
+        assert out["fallback_triggered"] is True
+        assert out["response"].raw_metadata.get("provider_mode") == "autonomous_fallback"
+        notice = out["response"].raw_metadata.get("auth_notice") or ""
+        assert "Oregon" in notice
+        assert "FAILED_PRECONDITION" in notice
+    finally:
+        circuit_breaker.reset()
+
+
+@pytest.mark.asyncio
+async def test_graph_executor_preserves_partial_trace_and_zero_confidence_on_failure(monkeypatch):
+    """Verify unhandled node failures do not report 95% confidence, 0ms latency, or task_type='unknown'."""
+    from app.core.exceptions import ProviderException
+    from app.orchestrator.graph_executor import graph_executor
+
+    # Patch compiled workflow inside graph_executor cleanly by simulating failure after complexity + router nodes
+    async def fake_ainvoke(initial_state):
+        from app.observability.tracer import execution_tracer
+
+        eid = initial_state["execution_id"]
+        execution_tracer.record_event(
+            execution_id=eid,
+            event_type="COMPLEXITY_ESTIMATED",
+            payload={"level": 1, "score": 0.12, "task_type": "factual"},
+        )
+        execution_tracer.record_event(
+            execution_id=eid,
+            event_type="ROUTE_DECIDED",
+            payload={
+                "selected_model_tier": "light",
+                "selected_model_id": "gemini-3.5-flash-lite",
+                "selected_tools": [],
+                "strategy_name": "LIGHTWEIGHT_FACTUAL",
+                "reasoning": "Test trace",
+            },
+        )
+        raise ProviderException("Simulated total provider outage")
+
+    from app.orchestrator import graph_executor as ge_mod
+
+    monkeypatch.setattr(ge_mod.compiled_workflow, "ainvoke", fake_ainvoke)
+
+    state = await graph_executor.execute(
+        prompt="What is the capital city of Japan?",
+        constraints={"bypass_cache": True},
+    )
+    assert state["execution_status"] == "FAILED"
+    assert state["confidence_score"] == 0.0
+    assert state["task_type"] == "factual"
+    assert state["complexity_score"] == 0.12
+    assert "gemini-3.5-flash-lite" in state["selected_components"]
+    assert state["provider_mode"] == "error"
+    assert state["total_latency"] >= 0.0
+    assert any(n["data"]["status"] == "failed" for n in state["execution_graph"]["nodes"])
+
+

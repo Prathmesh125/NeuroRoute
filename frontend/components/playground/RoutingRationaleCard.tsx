@@ -30,10 +30,22 @@ export function RoutingRationaleCard({ result, rationale }: RoutingRationaleCard
         </div>
       )}
 
-      <div className="p-3 rounded-xl bg-nr-surface border border-[#ff7a00]/30 text-xs leading-relaxed text-nr-body">
-        <div className="font-bold text-nr-accent mb-1 flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-          <span>Why this option was chosen:</span>
+      <div
+        className={`p-3 rounded-xl bg-nr-surface border text-xs leading-relaxed text-nr-body ${
+          result?.status === "FAILED" ? "border-rose-400/50 dark:border-rose-500/40" : "border-[#ff7a00]/30"
+        }`}
+      >
+        <div
+          className={`font-bold mb-1 flex items-center gap-1.5 ${
+            result?.status === "FAILED" ? "text-rose-700 dark:text-rose-400" : "text-nr-accent"
+          }`}
+        >
+          {result?.status === "FAILED" ? (
+            <AlertCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+          ) : (
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          )}
+          <span>{result?.status === "FAILED" ? "Execution failure diagnostic:" : "Why this option was chosen:"}</span>
         </div>
         <p className="text-nr-secondary">{rationale.whyChosen}</p>
       </div>

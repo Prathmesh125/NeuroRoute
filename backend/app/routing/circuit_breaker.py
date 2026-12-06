@@ -80,9 +80,10 @@ class ModelCircuitBreakerRegistry:
         model_id: str,
         reason: str,
         is_daily_quota: bool = False,
+        immediate_open: bool = False,
         cooldown_seconds: Optional[float] = None,
     ) -> Dict[str, Any]:
-        """Record upstream failure or quota hit and open circuit when threshold is crossed."""
+        """Record upstream failure, quota hit, or config/geo block and open circuit when threshold is crossed."""
         rec = self._ensure(model_id)
         now_mono = time.monotonic()
         rec["rpm_timestamps"].append(now_mono)
@@ -96,6 +97,12 @@ class ModelCircuitBreakerRegistry:
             rec["open_reason"] = reason
             rec["opened_at"] = now_mono
             rec["cooldown_until"] = now_mono + cooldown
+        elif immediate_open:
+            cooldown = min(float(cooldown_seconds or 900.0), 3600.0)
+            rec["state"] = "OPEN"
+            rec["open_reason"] = reason
+            rec["opened_at"] = now_mono
+            rec["cooldown_until"] = now_mono + cooldown
         elif rec["state"] == "HALF_OPEN" or rec["consecutive_failures"] >= 2:
             exponent = max(0, rec["consecutive_failures"] - 2)
             cooldown = float(cooldown_seconds) if cooldown_seconds is not None else min(60.0 * (2 ** exponent), 300.0)
@@ -105,6 +112,24 @@ class ModelCircuitBreakerRegistry:
             rec["cooldown_until"] = now_mono + cooldown
 
         return self.get_status(model_id)
+
+    def record_provider_geo_block(
+        self,
+        model_ids: Any,
+        reason: str,
+        cooldown_seconds: float = 900.0,
+    ) -> None:
+        """Trip all sibling models of a geo-blocked provider simultaneously to stop repeated 400 round-trips."""
+        seen = set()
+        for mid in model_ids or ():
+            if mid and mid not in seen:
+                seen.add(mid)
+                self.record_failure(
+                    mid,
+                    reason=reason,
+                    immediate_open=True,
+                    cooldown_seconds=cooldown_seconds,
+                )
 
     def reset(self, model_id: Optional[str] = None) -> None:
         """Manually reset a specific model breaker or all breakers to CLOSED."""

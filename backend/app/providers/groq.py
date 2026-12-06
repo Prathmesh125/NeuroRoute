@@ -242,8 +242,9 @@ class GroqProvider(BaseLLMProvider):
         max_tokens: Optional[int] = None,
         timeout: Optional[float] = None,
         on_delta: Optional[Callable[[str], Any]] = None,
+        max_retries: int = 2,
     ) -> LLMResponse:
-        """Stream GroqCloud chat completions via on_delta callback and return full LLMResponse."""
+        """Stream GroqCloud chat completions via on_delta callback with retry on pre-token transient errors."""
         model_name = self.get_model_for_tier(model_tier)
         effective_timeout = timeout or settings.MAX_EXECUTION_TIME
 
@@ -272,93 +273,111 @@ class GroqProvider(BaseLLMProvider):
         if max_tokens:
             payload["max_tokens"] = max_tokens
 
-        start_time = time.perf_counter()
-        chunks_text: List[str] = []
-        prompt_tokens = 0
-        completion_tokens = 0
-        total_tokens = 0
-        finish_reason = "stop"
+        retries = max(1, max_retries)
+        backoff = 0.4
 
-        try:
-            async with httpx.AsyncClient(timeout=effective_timeout) as client:
-                async with client.stream(
-                    "POST",
-                    f"{self.BASE_URL}/chat/completions",
-                    headers=self._headers,
-                    json=payload,
-                ) as response:
-                    if response.status_code != 200:
-                        err_body = (await response.aread()).decode("utf-8", errors="ignore")
-                        if response.status_code in (401, 403, 404):
-                            mock_res = await self._generate_mock(
-                                prompt,
-                                system_instruction,
-                                model_name,
-                                model_tier,
-                                auth_notice=f"Groq API returned {response.status_code}: {err_body[:100]}",
-                            )
-                            if on_delta:
-                                for word in mock_res.content.split(" "):
-                                    res_cb = on_delta(word + " ")
-                                    if asyncio.iscoroutine(res_cb):
-                                        await res_cb
-                                    await asyncio.sleep(0.005)
-                            return mock_res
-                        raise ProviderException(f"Groq API request failed: {response.status_code} - {err_body}")
+        for attempt in range(1, retries + 1):
+            start_time = time.perf_counter()
+            chunks_text: List[str] = []
+            prompt_tokens = 0
+            completion_tokens = 0
+            total_tokens = 0
+            finish_reason = "stop"
 
-                    async for line in response.aiter_lines():
-                        if not line or not line.startswith("data: "):
-                            continue
-                        data_str = line[6:].strip()
-                        if data_str == "[DONE]":
-                            break
-                        try:
-                            chunk = json.loads(data_str)
-                        except Exception:
-                            continue
-                        usage = chunk.get("usage")
-                        if usage:
-                            prompt_tokens = usage.get("prompt_tokens", prompt_tokens)
-                            completion_tokens = usage.get("completion_tokens", completion_tokens)
-                            total_tokens = usage.get("total_tokens", total_tokens)
-                        choices = chunk.get("choices") or []
-                        if choices:
-                            finish_reason = choices[0].get("finish_reason") or finish_reason
-                            delta = choices[0].get("delta", {})
-                            content_delta = delta.get("content")
-                            if content_delta:
-                                chunks_text.append(content_delta)
+            try:
+                async with httpx.AsyncClient(timeout=effective_timeout) as client:
+                    async with client.stream(
+                        "POST",
+                        f"{self.BASE_URL}/chat/completions",
+                        headers=self._headers,
+                        json=payload,
+                    ) as response:
+                        if response.status_code != 200:
+                            err_body = (await response.aread()).decode("utf-8", errors="ignore")
+                            if response.status_code in (429, 500, 502, 503) and attempt < retries:
+                                logger.warning(
+                                    f"Groq stream HTTP {response.status_code} on attempt {attempt}/{retries}; retrying..."
+                                )
+                                await asyncio.sleep(backoff)
+                                backoff *= 2.0
+                                continue
+                            if response.status_code in (401, 403, 404):
+                                mock_res = await self._generate_mock(
+                                    prompt,
+                                    system_instruction,
+                                    model_name,
+                                    model_tier,
+                                    auth_notice=f"Groq API returned {response.status_code}: {err_body[:100]}",
+                                )
                                 if on_delta:
-                                    res_cb = on_delta(content_delta)
-                                    if asyncio.iscoroutine(res_cb):
-                                        await res_cb
+                                    for word in mock_res.content.split(" "):
+                                        res_cb = on_delta(word + " ")
+                                        if asyncio.iscoroutine(res_cb):
+                                            await res_cb
+                                        await asyncio.sleep(0.005)
+                                return mock_res
+                            raise ProviderException(f"Groq API request failed: {response.status_code} - {err_body}")
 
-            latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
-            full_text = "".join(chunks_text)
-            if total_tokens == 0:
-                prompt_tokens = prompt_tokens or max(1, len(prompt.split()) * 2)
-                completion_tokens = completion_tokens or max(1, len(full_text.split()) * 2)
-                total_tokens = prompt_tokens + completion_tokens
-            cost_usd = self.calculate_cost(model_name, prompt_tokens, completion_tokens)
-            return LLMResponse(
-                content=full_text,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=total_tokens,
-                latency_ms=latency_ms,
-                model_name=model_name,
-                provider_name="groq",
-                cost_usd=cost_usd,
-                finish_reason=finish_reason,
-                raw_metadata={"attempt": 1, "provider_mode": "live_groq_lpu", "tier": model_tier, "streamed": True},
-            )
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            if not chunks_text:
-                logger.warning(f"Groq stream failed before first token ({exc}). Falling back gracefully.")
-                raise ProviderException(f"Groq streaming failed: {exc}") from exc
-            raise
+                        async for line in response.aiter_lines():
+                            if not line or not line.startswith("data: "):
+                                continue
+                            data_str = line[6:].strip()
+                            if data_str == "[DONE]":
+                                break
+                            try:
+                                chunk = json.loads(data_str)
+                            except Exception:
+                                continue
+                            usage = chunk.get("usage")
+                            if usage:
+                                prompt_tokens = usage.get("prompt_tokens", prompt_tokens)
+                                completion_tokens = usage.get("completion_tokens", completion_tokens)
+                                total_tokens = usage.get("total_tokens", total_tokens)
+                            choices = chunk.get("choices") or []
+                            if choices:
+                                finish_reason = choices[0].get("finish_reason") or finish_reason
+                                delta = choices[0].get("delta", {})
+                                content_delta = delta.get("content")
+                                if content_delta:
+                                    chunks_text.append(content_delta)
+                                    if on_delta:
+                                        res_cb = on_delta(content_delta)
+                                        if asyncio.iscoroutine(res_cb):
+                                            await res_cb
+
+                latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
+                full_text = "".join(chunks_text)
+                if total_tokens == 0:
+                    prompt_tokens = prompt_tokens or max(1, len(prompt.split()) * 2)
+                    completion_tokens = completion_tokens or max(1, len(full_text.split()) * 2)
+                    total_tokens = prompt_tokens + completion_tokens
+                cost_usd = self.calculate_cost(model_name, prompt_tokens, completion_tokens)
+                return LLMResponse(
+                    content=full_text,
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=total_tokens,
+                    latency_ms=latency_ms,
+                    model_name=model_name,
+                    provider_name="groq",
+                    cost_usd=cost_usd,
+                    finish_reason=finish_reason,
+                    raw_metadata={"attempt": attempt, "provider_mode": "live_groq_lpu", "tier": model_tier, "streamed": True},
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                if not chunks_text:
+                    if attempt < retries and isinstance(exc, (httpx.TimeoutException, httpx.TransportError)):
+                        logger.warning(f"Groq stream transport error on attempt {attempt}/{retries}: {exc}; retrying...")
+                        await asyncio.sleep(backoff)
+                        backoff *= 2.0
+                        continue
+                    logger.warning(f"Groq stream failed before first token ({exc}).")
+                    if isinstance(exc, ProviderException):
+                        raise
+                    raise ProviderException(f"Groq streaming failed: {exc}") from exc
+                raise
 
     async def health_check(self) -> Dict[str, Any]:
         """Probe GroqCloud API availability."""

@@ -22,6 +22,7 @@ export interface ChatMessage {
   isStreaming?: boolean;
   attachments?: { filename: string; content?: string; file_type?: string; media_metadata?: any }[];
   telemetry?: {
+    status?: string;
     latency_ms: number;
     cost_usd: number;
     tokens: number;
@@ -486,13 +487,13 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
         const isGeminiResp =
           response.provider_mode === "live_gemini" || comps.some((c) => c.toLowerCase().includes("gemini"));
 
-        if (activeProv === "groq" || (isGroqResp && !isGeminiResp)) {
+        if (isGroqResp && !isGeminiResp) {
           setActiveInspectionPillar("groq");
-        } else if (activeProv === "google" || (isGeminiResp && !isGroqResp)) {
+        } else if (isGeminiResp && !isGroqResp) {
           setActiveInspectionPillar("gemini");
-        } else if (isGroqResp) {
+        } else if (activeProv === "groq") {
           setActiveInspectionPillar("groq");
-        } else if (isGeminiResp) {
+        } else if (activeProv === "google") {
           setActiveInspectionPillar("gemini");
         } else if (hasTools) {
           setActiveInspectionPillar("tools");
@@ -507,6 +508,7 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           isStreaming: false,
           telemetry: {
+            status: response.status,
             latency_ms: Math.round(response.total_latency * 1000),
             cost_usd: response.estimated_cost,
             tokens: response.total_tokens,

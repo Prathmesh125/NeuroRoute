@@ -6,6 +6,7 @@ import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from app.core.config import settings
 from app.core.exceptions import ProviderException
 from app.core.logging import logger
 from app.evaluation.confidence import confidence_engine
@@ -13,7 +14,7 @@ from app.evaluation.escalation import escalation_controller
 from app.evaluation.guardrails import guardrails_manager
 from app.observability.tracer import execution_tracer
 from app.orchestrator.state import NeuroRouteState
-from app.providers.gemini import gemini_provider
+from app.providers.gemini import build_gemini_notice, classify_gemini_error, gemini_provider
 from app.providers.groq import groq_provider
 from app.routing.adaptive_router import adaptive_router
 from app.routing.circuit_breaker import circuit_breaker
@@ -726,17 +727,95 @@ _GEMINI_TIER_SLA: Dict[str, Dict[str, Any]] = {
 def _summarize_provider_error(exc: Exception, failed_model: str) -> str:
     """Distill bulky SDK/HTTP exceptions into a concise user-facing failover reason."""
     msg = str(exc)
-    if "GenerateRequestsPerDay" in msg or "free_tier_requests" in msg or ("429" in msg and "20" in msg):
+    cat = classify_gemini_error(msg)
+    if cat == "geo_blocked":
+        return f"{failed_model} geo-blocked by Google Gemini API (400 FAILED_PRECONDITION — server region unsupported)"
+    if cat == "daily_quota" or ("429" in msg and "20" in msg):
         return f"{failed_model} daily free-tier quota exceeded (429 / 20 RPD limit)"
-    if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
+    if cat == "rate_limit":
         return f"{failed_model} rate limit reached (429 RESOURCE_EXHAUSTED)"
     if "timed out" in msg.lower() or isinstance(exc, TimeoutError):
         timeout_match = re.search(r"after\s+([\d.]+)s", msg, re.IGNORECASE)
         limit_str = f" ({timeout_match.group(1)}s)" if timeout_match else ""
         return f"{failed_model} exceeded SLA timeout{limit_str}"
-    if "404" in msg or "NOT_FOUND" in msg:
+    if cat == "model_not_found":
         return f"{failed_model} model endpoint unavailable (404)"
     return f"{failed_model} upstream error ({msg[:90].strip()})"
+
+
+def _record_gemini_failure(model_id: str, exc: Exception) -> Tuple[str, str]:
+    """Classify a Gemini exception and update circuit breakers (provider-wide on geo-blocks)."""
+    err_str = str(exc)
+    cat = classify_gemini_error(err_str)
+    reason = _summarize_provider_error(exc, model_id)
+    if cat == "geo_blocked":
+        circuit_breaker.record_provider_geo_block(
+            (
+                model_id,
+                settings.GEMINI_MODEL_LIGHT,
+                settings.GEMINI_MODEL_STANDARD,
+                settings.GEMINI_MODEL_ADVANCED,
+            ),
+            reason=reason,
+            cooldown_seconds=900.0,
+        )
+    else:
+        circuit_breaker.record_failure(
+            model_id,
+            reason,
+            is_daily_quota=(cat == "daily_quota"),
+            immediate_open=(cat == "auth_error"),
+        )
+    return cat, reason
+
+
+async def _invoke_groq_with_failover(
+    prompt: str,
+    system_instruction: str,
+    primary_tier: str,
+    on_delta: Optional[Callable[[str], Any]] = None,
+) -> Any:
+    """Try primary Groq LPU tier and step to sibling Groq tier if rate-limited or transiently down."""
+    tier_order = ["light", "standard"] if primary_tier == "light" else ["standard", "light"]
+    last_err: Optional[Exception] = None
+
+    for g_tier in tier_order:
+        target_model = groq_provider.get_model_for_tier(g_tier)
+        emitted_any = False
+
+        def _groq_delta(txt: str):
+            nonlocal emitted_any
+            emitted_any = True
+            if on_delta:
+                return on_delta(txt)
+
+        try:
+            if on_delta:
+                groq_res = await groq_provider.generate_stream(
+                    prompt=prompt,
+                    system_instruction=system_instruction,
+                    model_tier=g_tier,
+                    on_delta=_groq_delta,
+                )
+            else:
+                groq_res = await groq_provider.generate(
+                    prompt=prompt,
+                    system_instruction=system_instruction,
+                    model_tier=g_tier,
+                )
+            if groq_res.raw_metadata.get("provider_mode") == "live_groq_lpu":
+                circuit_breaker.record_success(groq_res.model_name, groq_res.latency_ms)
+            return groq_res
+        except asyncio.CancelledError:
+            raise
+        except Exception as groq_err:
+            circuit_breaker.record_failure(target_model, _summarize_provider_error(groq_err, target_model))
+            last_err = groq_err
+            if emitted_any:
+                raise
+            logger.warning(f"Groq tier '{g_tier}' ({target_model}) failed: {groq_err}")
+
+    raise last_err or ProviderException("All Groq LPU tiers failed.")
 
 
 async def _execute_gemini_with_stepdown(
@@ -745,9 +824,12 @@ async def _execute_gemini_with_stepdown(
     start_tier: str,
     media_parts: Optional[List[Dict[str, Any]]] = None,
     fallback_to_groq_before_light: bool = False,
+    allow_groq_fallback: bool = False,
+    skip_open_circuits: bool = False,
+    graceful_autonomous_on_geo_or_auth: bool = False,
     on_delta: Optional[Callable[[str], Any]] = None,
 ) -> Dict[str, Any]:
-    """Execute Gemini with tier-ordered step-down (advanced -> standard -> light) and failover metadata."""
+    """Execute Gemini with tier-ordered step-down, geo-block fast failover to Groq, and graceful fallback."""
     tier_norm = start_tier if start_tier in ("advanced", "standard", "light") else "standard"
     if tier_norm == "advanced":
         tier_ladder = ["advanced", "standard", "light"]
@@ -759,31 +841,18 @@ async def _execute_gemini_with_stepdown(
     primary_model = gemini_provider.get_model_for_tier(tier_ladder[0])
     first_failure_reason: Optional[str] = None
     last_exc: Optional[Exception] = None
+    last_cat: str = "upstream"
 
     for idx, t in enumerate(tier_ladder):
-        # For text-only auto Level 4/3, if both Gemini advanced/standard fail before light, prefer Groq 120B over light
+        # For text-only auto Level 4/3, if Gemini advanced/standard fail before light, prefer Groq 120B over light
         if idx > 0 and t == "light" and fallback_to_groq_before_light and not media_parts and groq_provider.is_available():
-            groq_emitted = False
-            def _groq_delta(txt: str):
-                nonlocal groq_emitted
-                groq_emitted = True
-                if on_delta:
-                    return on_delta(txt)
             try:
-                if on_delta:
-                    groq_res = await groq_provider.generate_stream(
-                        prompt=prompt,
-                        system_instruction=system_instruction,
-                        model_tier=tier_norm,
-                        on_delta=_groq_delta,
-                    )
-                else:
-                    groq_res = await groq_provider.generate(
-                        prompt=prompt,
-                        system_instruction=system_instruction,
-                        model_tier=tier_norm,
-                    )
-                circuit_breaker.record_success(groq_res.model_name, groq_res.latency_ms)
+                groq_res = await _invoke_groq_with_failover(
+                    prompt=prompt,
+                    system_instruction=system_instruction,
+                    primary_tier=tier_norm,
+                    on_delta=on_delta,
+                )
                 return {
                     "response": groq_res,
                     "fallback_triggered": True,
@@ -793,13 +862,18 @@ async def _execute_gemini_with_stepdown(
             except asyncio.CancelledError:
                 raise
             except Exception as groq_err:
-                circuit_breaker.record_failure(groq_provider.get_model_for_tier(tier_norm), str(groq_err))
-                if groq_emitted:
-                    raise
-                logger.warning(f"Groq intermediate failover failed: {groq_err}. Continuing to Gemini light.")
+                logger.warning(f"Groq intermediate failover failed: {groq_err}. Continuing tier ladder.")
 
         sla = _GEMINI_TIER_SLA.get(t, _GEMINI_TIER_SLA["standard"])
         candidate_model = gemini_provider.get_model_for_tier(t)
+        if skip_open_circuits and not circuit_breaker.can_execute(candidate_model):
+            cb_stat = circuit_breaker.get_status(candidate_model)
+            skip_reason = cb_stat.get("open_reason") or f"{candidate_model} circuit OPEN ({cb_stat.get('cooldown_remaining_s', 0)}s cooldown)"
+            if first_failure_reason is None:
+                first_failure_reason = skip_reason
+            logger.info(f"Proactive Circuit Breaker skipped Gemini tier '{t}' ({candidate_model}): {skip_reason}")
+            continue
+
         emitted_any = False
 
         def _gem_delta(txt: str):
@@ -818,6 +892,7 @@ async def _execute_gemini_with_stepdown(
                     media_parts=media_parts,
                     thinking_budget=sla["thinking_budget"],
                     on_delta=_gem_delta,
+                    allow_mock_fallback=False,
                 )
             else:
                 res = await gemini_provider.generate(
@@ -828,30 +903,78 @@ async def _execute_gemini_with_stepdown(
                     max_retries=1,
                     media_parts=media_parts,
                     thinking_budget=sla["thinking_budget"],
+                    allow_mock_fallback=False,
                 )
             is_mock = "autonomous" in str(res.raw_metadata.get("provider_mode", "")).lower() or bool(res.raw_metadata.get("auth_notice"))
             if not is_mock:
                 circuit_breaker.record_success(res.model_name, res.latency_ms)
             return {
                 "response": res,
-                "fallback_triggered": idx > 0,
+                "fallback_triggered": idx > 0 or bool(first_failure_reason),
                 "intended_model": primary_model,
-                "fallback_reason": first_failure_reason if idx > 0 else None,
+                "fallback_reason": first_failure_reason if (idx > 0 or first_failure_reason) else None,
             }
         except asyncio.CancelledError:
             raise
         except Exception as exc:
-            reason = _summarize_provider_error(exc, candidate_model)
-            is_daily = "20 RPD" in reason or "GenerateRequestsPerDay" in str(exc) or "PerDay" in str(exc)
-            circuit_breaker.record_failure(candidate_model, reason, is_daily_quota=is_daily)
+            cat, reason = _record_gemini_failure(candidate_model, exc)
             if emitted_any:
                 raise
             last_exc = exc
+            last_cat = cat
             if first_failure_reason is None:
                 first_failure_reason = reason
             logger.warning(f"Gemini step-down from tier '{t}' ({candidate_model}): {reason}")
+            # Server-wide geo-block or auth failure affects every Gemini tier equally; abort Gemini retries immediately
+            if cat in ("geo_blocked", "auth_error"):
+                break
 
-    raise last_exc or RuntimeError("All Gemini fallback tiers exhausted.")
+    # Final Auto rescue: fail over to live Groq LPU even when start_tier == 'light' or multimodal tools extracted context
+    if allow_groq_fallback and groq_provider.is_available():
+        try:
+            groq_res = await _invoke_groq_with_failover(
+                prompt=prompt,
+                system_instruction=system_instruction,
+                primary_tier=tier_norm,
+                on_delta=on_delta,
+            )
+            return {
+                "response": groq_res,
+                "fallback_triggered": True,
+                "intended_model": primary_model,
+                "fallback_reason": first_failure_reason or "Gemini unavailable; routed to Groq LPU",
+            }
+        except asyncio.CancelledError:
+            raise
+        except Exception as groq_err:
+            logger.warning(f"Final Groq LPU failover failed after Gemini exhaustion: {groq_err}")
+
+    # Graceful degraded notice for strict Gemini lock or total regional/network outage instead of raw stack trace crash
+    if graceful_autonomous_on_geo_or_auth and last_cat in ("geo_blocked", "auth_error", "network_error"):
+        notice = build_gemini_notice(last_cat, str(last_exc or ""))
+        fallback_res = await gemini_provider._generate_mock(
+            prompt=prompt,
+            system_instruction=system_instruction,
+            model_name=primary_model,
+            model_tier=tier_norm,
+            auth_notice=notice,
+            media_parts=media_parts,
+        )
+        if on_delta:
+            for word in fallback_res.content.split(" "):
+                chunk_txt = word + " "
+                res_cb = on_delta(chunk_txt)
+                if asyncio.iscoroutine(res_cb):
+                    await res_cb
+                await asyncio.sleep(0.005)
+        return {
+            "response": fallback_res,
+            "fallback_triggered": True,
+            "intended_model": primary_model,
+            "fallback_reason": first_failure_reason or notice,
+        }
+
+    raise last_exc or ProviderException(first_failure_reason or "All Gemini fallback tiers exhausted.")
 
 
 def _build_enriched_prompt(state: NeuroRouteState) -> Tuple[str, Optional[List[Dict[str, Any]]]]:
@@ -945,6 +1068,7 @@ async def consensus_node(state: NeuroRouteState) -> Dict[str, Any]:
         start_tier=gemini_start_tier,
         media_parts=media_parts,
         fallback_to_groq_before_light=False,
+        skip_open_circuits=True,
     )
     task_b = _run_groq_candidate(enriched_prompt, model_tier="standard")
 
@@ -1150,7 +1274,7 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
     )
 
     if user_preferred_prov == "google":
-        # Strict user preference or multimodal vision lock: Google Gemini ONLY (tier-ordered step-down)
+        # Strict user preference: Google Gemini ONLY (tier-ordered step-down + graceful geo/auth notice fallback)
         logger.info(f"[{req_id}] Executing via Google Gemini (tier={tier}, media_parts={len(media_parts or [])}).")
         step_res = await _execute_gemini_with_stepdown(
             prompt=enriched_prompt,
@@ -1158,6 +1282,9 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
             start_tier=tier,
             media_parts=media_parts,
             fallback_to_groq_before_light=False,
+            allow_groq_fallback=False,
+            skip_open_circuits=False,
+            graceful_autonomous_on_geo_or_auth=True,
             on_delta=delta_cb,
         )
         res = step_res["response"]
@@ -1168,19 +1295,12 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
         # Strict user preference: Groq LPU ONLY (receives visual/audio transcripts in enriched_prompt)
         logger.info(f"[{req_id}] Strict provider override: Groq LPU requested.")
         if groq_provider.is_available():
-            if delta_cb:
-                res = await groq_provider.generate_stream(
-                    prompt=enriched_prompt,
-                    system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
-                    model_tier=tier,
-                    on_delta=delta_cb,
-                )
-            else:
-                res = await groq_provider.generate(
-                    prompt=enriched_prompt,
-                    system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
-                    model_tier=tier,
-                )
+            res = await _invoke_groq_with_failover(
+                prompt=enriched_prompt,
+                system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
+                primary_tier=tier,
+                on_delta=delta_cb,
+            )
             intended_model = res.model_name
         else:
             raise ProviderException("Groq LPU was explicitly selected, but GROQ_API_KEY is not configured or unavailable.")
@@ -1191,19 +1311,12 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
         if has_deterministic_tools and complexity_level < 4 and groq_provider.is_available():
             groq_target = groq_provider.get_model_for_tier("standard")
             try:
-                if delta_cb:
-                    res = await groq_provider.generate_stream(
-                        prompt=enriched_prompt,
-                        system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
-                        model_tier="standard",
-                        on_delta=delta_cb,
-                    )
-                else:
-                    res = await groq_provider.generate(
-                        prompt=enriched_prompt,
-                        system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
-                        model_tier="standard",
-                    )
+                res = await _invoke_groq_with_failover(
+                    prompt=enriched_prompt,
+                    system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
+                    primary_tier="standard",
+                    on_delta=delta_cb,
+                )
                 intended_model = res.model_name
             except asyncio.CancelledError:
                 raise
@@ -1216,13 +1329,24 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
                     start_tier="light",
                     media_parts=None,
                     fallback_to_groq_before_light=False,
+                    allow_groq_fallback=False,
+                    skip_open_circuits=True,
+                    graceful_autonomous_on_geo_or_auth=True,
                     on_delta=delta_cb,
                 )
                 res = step_res["response"]
                 fallback_triggered = True
                 intended_model = groq_target
         else:
-            target_is_gemini = bool(media_parts) or (tier in ["standard", "advanced"] and complexity_level >= 2)
+            router_selected_groq = (
+                isinstance(selected_model_id, str)
+                and selected_model_id.startswith("openai/")
+                and groq_provider.is_available()
+            )
+            target_is_gemini = (
+                not router_selected_groq
+                and (bool(media_parts) or (tier in ["standard", "advanced"] and complexity_level >= 2))
+            )
             if target_is_gemini:
                 step_res = await _execute_gemini_with_stepdown(
                     prompt=enriched_prompt,
@@ -1230,6 +1354,9 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
                     start_tier=tier,
                     media_parts=media_parts,
                     fallback_to_groq_before_light=not bool(media_parts),
+                    allow_groq_fallback=True,
+                    skip_open_circuits=True,
+                    graceful_autonomous_on_geo_or_auth=True,
                     on_delta=delta_cb,
                 )
                 res = step_res["response"]
@@ -1240,19 +1367,12 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
                 if groq_provider.is_available():
                     groq_target = groq_provider.get_model_for_tier(tier)
                     try:
-                        if delta_cb:
-                            res = await groq_provider.generate_stream(
-                                prompt=enriched_prompt,
-                                system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
-                                model_tier=tier,
-                                on_delta=delta_cb,
-                            )
-                        else:
-                            res = await groq_provider.generate(
-                                prompt=enriched_prompt,
-                                system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
-                                model_tier=tier,
-                            )
+                        res = await _invoke_groq_with_failover(
+                            prompt=enriched_prompt,
+                            system_instruction=SYSTEM_FORMATTING_INSTRUCTION,
+                            primary_tier=tier,
+                            on_delta=delta_cb,
+                        )
                         intended_model = res.model_name
                     except asyncio.CancelledError:
                         raise
@@ -1268,11 +1388,16 @@ async def model_node(state: NeuroRouteState) -> Dict[str, Any]:
                         start_tier="light",
                         media_parts=media_parts,
                         fallback_to_groq_before_light=False,
+                        allow_groq_fallback=True,
+                        skip_open_circuits=True,
+                        graceful_autonomous_on_geo_or_auth=True,
                         on_delta=delta_cb,
                     )
                     res = step_res["response"]
                     if not fallback_triggered:
-                        intended_model = res.model_name
+                        intended_model = step_res.get("intended_model") or res.model_name
+                        fallback_triggered = bool(step_res.get("fallback_triggered"))
+                        fallback_reason = step_res.get("fallback_reason")
 
     # Accumulate metrics & update circuit breaker on live Groq completion
     if res.provider_name == "groq" and res.raw_metadata.get("provider_mode") == "live_groq_lpu":

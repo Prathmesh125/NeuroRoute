@@ -16,6 +16,7 @@ from app.core.runtime_settings import runtime_settings
 from app.database.models import SemanticCacheEntryModel, utc_now
 from app.database.session import AsyncSessionLocal
 from app.providers.gemini import gemini_provider
+from app.routing.circuit_breaker import circuit_breaker
 
 
 def cosine_similarity(a: List[float], b: List[float]) -> float:
@@ -61,6 +62,12 @@ class SemanticCacheEngine:
         if self._custom_embedder is not None:
             return await self._custom_embedder(text_value)
         if gemini_provider.mock_mode or not gemini_provider._client:
+            return None
+        cb_stat = circuit_breaker.get_status(settings.GEMINI_MODEL_LIGHT)
+        open_reason = str(cb_stat.get("open_reason") or "").lower()
+        if cb_stat.get("circuit_state") == "OPEN" and (
+            "failed_precondition" in open_reason or "geo-blocked" in open_reason
+        ):
             return None
         try:
             resp = await asyncio.wait_for(

@@ -42,6 +42,7 @@ export default function PlaygroundPage() {
     setActiveInspectionPillar,
     blockNotice,
     setBlockNotice,
+    geminiGeoBlocked,
     bypassCache,
     setBypassCache,
     consensusMode,
@@ -291,6 +292,7 @@ export default function PlaygroundPage() {
               loading={loading}
               blockNotice={blockNotice}
               setBlockNotice={setBlockNotice}
+              geminiGeoBlocked={geminiGeoBlocked}
               providerPreference={providerPreference}
               setProviderPreference={setProviderPreference}
               consensusMode={consensusMode}

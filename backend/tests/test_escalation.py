@@ -646,3 +646,65 @@ async def test_graph_executor_preserves_partial_trace_and_zero_confidence_on_fai
     assert any(n["data"]["status"] == "failed" for n in state["execution_graph"]["nodes"])
 
 
+@pytest.mark.asyncio
+async def test_geo_block_skips_embedding_and_get_execution_exposes_model_fallback(client, monkeypatch):
+    """Verify geo-blocked circuit skips semantic embedding calls and /executions/{id} returns MODEL_FALLBACK metadata."""
+    from app.core.config import settings
+    from app.core.exceptions import ProviderException
+    from app.orchestrator import nodes
+    from app.providers.base import LLMResponse
+    from app.routing.circuit_breaker import circuit_breaker
+    from app.routing.semantic_cache import semantic_cache
+
+    circuit_breaker.reset()
+    try:
+        circuit_breaker.record_provider_geo_block(
+            (settings.GEMINI_MODEL_LIGHT,),
+            reason="gemini-3.5-flash-lite geo-blocked (400 FAILED_PRECONDITION)",
+        )
+        # Should short-circuit cleanly without network call when geo-blocked
+        assert await semantic_cache.embed_text("What is Tokyo?") is None
+    finally:
+        circuit_breaker.reset()
+
+    async def fake_gem_fail(*args, **kwargs):
+        raise ProviderException("Gemini provider failure: 400 FAILED_PRECONDITION. User location is not supported.")
+
+    async def fake_groq_ok(*args, **kwargs):
+        return LLMResponse(
+            content="Mumbai is a city in India (state capital of Maharashtra).",
+            prompt_tokens=15,
+            completion_tokens=12,
+            total_tokens=27,
+            latency_ms=140.0,
+            model_name="openai/gpt-oss-120b",
+            provider_name="groq",
+            cost_usd=0.00001,
+            raw_metadata={"provider_mode": "live_groq_lpu"},
+        )
+
+    monkeypatch.setattr(nodes.gemini_provider, "generate", fake_gem_fail)
+    monkeypatch.setattr(nodes.groq_provider, "is_available", lambda: True)
+    monkeypatch.setattr(nodes.groq_provider, "generate", fake_groq_ok)
+
+    try:
+        req_res = await client.post(
+            "/api/v1/requests",
+            json={
+                "prompt": "Compare active-active versus active-passive PostgreSQL multi-region failover trade-offs.",
+                "constraints": {"bypass_cache": True},
+            },
+        )
+        assert req_res.status_code == 200 or req_res.status_code == 201
+        eid = req_res.json()["execution_id"]
+
+        trace_res = await client.get(f"/api/v1/executions/{eid}")
+        assert trace_res.status_code == 200
+        trace_data = trace_res.json()
+        assert trace_data["fallback_triggered"] is True
+        assert trace_data["intended_model"]
+        assert "FAILED_PRECONDITION" in (trace_data["fallback_reason"] or "")
+    finally:
+        circuit_breaker.reset()
+
+

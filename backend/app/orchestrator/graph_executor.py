@@ -348,7 +348,17 @@ class GraphExecutor:
             final_state["persistence_error"] = persistence_err
 
             if persisted:
-                if not final_state.get("cache_hit") and final_state.get("execution_status") == "COMPLETED":
+                notice_str = str(final_state.get("auth_notice") or "")
+                has_upstream_err_notice = (
+                    "FAILED_PRECONDITION" in notice_str
+                    or "location is not supported" in notice_str.lower()
+                    or "401" in notice_str
+                )
+                if (
+                    not final_state.get("cache_hit")
+                    and final_state.get("execution_status") == "COMPLETED"
+                    and not has_upstream_err_notice
+                ):
                     model_meta = final_state.get("component_outputs", {}).get("model", {})
                     router_meta = final_state.get("component_outputs", {}).get("router", {})
                     await semantic_cache.store(

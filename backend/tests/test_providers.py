@@ -139,3 +139,32 @@ async def test_registry_database_sync():
         assert "light" in tiers
         assert "standard" in tiers
         assert "advanced" in tiers
+
+
+@pytest.mark.asyncio
+async def test_mock_isolates_active_prompt_from_conversation_memory(gemini_provider: GeminiProvider):
+    """Ensure older turns in conversation memory never hijack unrelated new prompts."""
+    enriched_mumbai = (
+        "What is the capital city of mumbai?\n\n"
+        "=== RELEVANT CONTEXT & ATTACHMENTS ===\n"
+        "--- CONVERSATION MEMORY & PRIOR FILE CONTEXT ---\n"
+        "USER: Analyze regional_sales.csv and compute average monthly revenue.\n"
+        "ASSISTANT: The average monthly revenue is 250.0.\n"
+        "--- END CONVERSATION MEMORY ---"
+    )
+    res_mumbai = await gemini_provider.generate(prompt=enriched_mumbai, model_tier="light")
+    assert "Mumbai" in res_mumbai.content
+    assert "250.0" not in res_mumbai.content
+    assert "monthly revenue" not in res_mumbai.content.lower()
+
+    enriched_fib = (
+        "Write a Python function `fibonacci(n)` with memoization.\n\n"
+        "=== RELEVANT CONTEXT & ATTACHMENTS ===\n"
+        "--- CONVERSATION MEMORY & PRIOR FILE CONTEXT ---\n"
+        "USER: What is the capital of India?\n"
+        "ASSISTANT: The capital of India is New Delhi.\n"
+        "--- END CONVERSATION MEMORY ---"
+    )
+    res_fib = await gemini_provider.generate(prompt=enriched_fib, model_tier="standard")
+    assert "def fibonacci" in res_fib.content
+    assert "New Delhi" not in res_fib.content

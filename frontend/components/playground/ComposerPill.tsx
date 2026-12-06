@@ -27,6 +27,7 @@ interface ComposerPillProps {
   loading: boolean;
   blockNotice: string | null;
   setBlockNotice: React.Dispatch<React.SetStateAction<string | null>>;
+  geminiGeoBlocked?: boolean;
   providerPreference: "auto" | "google" | "groq";
   setProviderPreference: (pref: "auto" | "google" | "groq") => void;
   consensusMode: boolean;
@@ -50,6 +51,7 @@ export function ComposerPill({
   loading,
   blockNotice,
   setBlockNotice,
+  geminiGeoBlocked = false,
   providerPreference,
   setProviderPreference,
   consensusMode,
@@ -427,6 +429,25 @@ export function ComposerPill({
 
   return (
     <div className="p-3 sm:p-4 bg-nr-subtle border-t border-nr-subtleBorder rounded-b-3xl shrink-0 space-y-2 transition-colors">
+      {geminiGeoBlocked && providerPreference === "google" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/35 text-xs text-amber-800 dark:text-amber-200">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>
+              Google Gemini is geo-blocked on this backend host (400 FAILED_PRECONDITION). Switch to Auto for live Groq LPU execution.
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => setProviderPreference("auto")}
+            className="px-2.5 py-1 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition-colors shrink-0 disabled:opacity-50"
+          >
+            Switch to Auto
+          </button>
+        </div>
+      )}
+
       {blockNotice && (
         <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/35 text-xs text-amber-800 dark:text-amber-200">
           <div className="flex items-center gap-2 min-w-0">
@@ -698,7 +719,14 @@ export function ComposerPill({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Sparkles className="w-4 h-4 text-[#ff7a00] shrink-0" />
                         <div className="min-w-0">
-                          <div className="text-xs font-bold text-nr-ink">Gemini</div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-bold text-nr-ink">Gemini</span>
+                            {geminiGeoBlocked && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/35">
+                                Region Blocked
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[10px] text-nr-muted truncate">Force Google Gemini models</div>
                         </div>
                       </div>

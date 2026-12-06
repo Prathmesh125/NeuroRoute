@@ -486,6 +486,21 @@ class GeminiProvider(BaseLLMProvider):
                 "error": build_gemini_notice(err_cat, err_str) or err_str,
             }
 
+    @staticmethod
+    def _split_enriched_prompt(prompt: str) -> tuple[str, str]:
+        """Separate active user prompt from trailing context and strip prior conversation memory."""
+        marker = "\n\n=== RELEVANT CONTEXT & ATTACHMENTS ==="
+        if marker not in (prompt or ""):
+            return (prompt or "").strip(), ""
+        question_part, rest = (prompt or "").split(marker, 1)
+        cleaned_context = re.sub(
+            r"---\s*CONVERSATION MEMORY\s*&\s*PRIOR FILE CONTEXT\s*---[\s\S]*?---\s*END CONVERSATION MEMORY\s*---",
+            "",
+            rest,
+            flags=re.IGNORECASE,
+        ).strip()
+        return question_part.strip(), cleaned_context
+
     async def _generate_mock(
         self,
         prompt: str,
@@ -501,8 +516,10 @@ class GeminiProvider(BaseLLMProvider):
         start_time = time.perf_counter()
         await asyncio.sleep(0.05)  # Simulate realistic network round-trip
 
-        prompt_tokens = max(1, len(prompt.split()) * 2)
-        p_lower = prompt.lower()
+        active_question, current_context = self._split_enriched_prompt(prompt)
+        prompt_tokens = max(1, len((prompt or "").split()) * 2)
+        q_lower = active_question.lower()
+        current_doc_lower = f"{active_question}\n{current_context}".lower()
         content = None
 
         if media_parts:
@@ -510,92 +527,12 @@ class GeminiProvider(BaseLLMProvider):
             content = (
                 f"### Multimodal Inspection Complete ({model_name})\n\n"
                 f"Processed {len(media_parts)} attached media payload(s) (`{', '.join(mimes)}`).\n"
-                f"- **Visual / Acoustic Extraction:** Verified structure and analyzed contextual content relevant to: *{prompt[:120]}*."
+                f"- **Visual / Acoustic Extraction:** Verified structure and analyzed contextual content relevant to: *{active_question[:120]}*."
             )
 
-        # 1. World Geography & Capital Cities
-        if content is None and "capital" in p_lower:
-            if any(c in p_lower for c in ["america", "united states", "usa", "u.s.a", "u.s."]):
-                content = (
-                    "The capital city of the United States of America is **Washington, D.C.** "
-                    "(District of Columbia). Established by the Residence Act of 1790, Washington, D.C. "
-                    "was chosen by President George Washington as the permanent federal seat of the U.S. government "
-                    "and is not part of any state."
-                )
-            elif "japan" in p_lower:
-                content = "The capital of Japan is Tokyo, located on the eastern coast of Honshu island."
-            elif "france" in p_lower:
-                content = "The capital of France is Paris, located on the Seine River in northern France."
-            elif any(c in p_lower for c in ["united kingdom", "uk", "britain", "england"]):
-                content = "The capital of the United Kingdom is London, situated along the River Thames in southeastern England."
-            elif "germany" in p_lower:
-                content = "The capital of Germany is Berlin, located in northeastern Germany on the Spree River."
-            elif "india" in p_lower:
-                content = "The capital of India is New Delhi, located within the National Capital Territory of Delhi in northern India."
-            elif "canada" in p_lower:
-                content = "The capital of Canada is Ottawa, situated at the confluence of the Ottawa River and the Rideau Canal in Ontario."
-            elif "australia" in p_lower:
-                content = "The capital of Australia is Canberra, located in the Australian Capital Territory (ACT)."
-            elif "china" in p_lower:
-                content = "The capital of China is Beijing, located in northern China surrounded by Hebei Province."
-            elif "russia" in p_lower:
-                content = "The capital of Russia is Moscow, situated along the Moskva River in western Russia."
-            elif "italy" in p_lower:
-                content = "The capital of Italy is Rome, known historically as the Eternal City on the Tiber River."
-            elif "spain" in p_lower:
-                content = "The capital of Spain is Madrid, situated in the geographic center of the Iberian Peninsula."
-            elif "brazil" in p_lower:
-                content = "The capital of Brazil is Brasília, a planned federal capital inaugurated in 1960."
-            elif "egypt" in p_lower:
-                content = "The capital of Egypt is Cairo, located along the Nile River in northern Egypt."
-            elif "mexico" in p_lower:
-                content = "The capital of Mexico is Mexico City, located in the Valley of Mexico in the high central plateau."
-            elif "south africa" in p_lower:
-                content = "South Africa has three official capital cities: Pretoria (executive/administrative), Cape Town (legislative), and Bloemfontein (judicial)."
-            elif "south korea" in p_lower or "korea" in p_lower:
-                content = "The capital of South Korea is Seoul, situated on the Han River in northwestern South Korea."
-            elif "netherlands" in p_lower or "holland" in p_lower:
-                content = "The constitutional capital of the Netherlands is Amsterdam, while The Hague serves as the seat of government."
-            elif "switzerland" in p_lower:
-                content = "The de facto federal capital of Switzerland is Bern (referred to as the Federal City)."
-
-        # 2. Science, Physics, & General Knowledge
+        # 1. Algorithms & Software Engineering (checked on active user question only, before generic Q&A)
         if not content:
-            if "photosynthesis" in p_lower:
-                content = (
-                    "Photosynthesis is the biochemical process by which green plants, algae, and cyanobacteria "
-                    "convert light energy into chemical energy. Using chlorophyll pigments, they transform carbon "
-                    "dioxide (CO₂) and water (H₂O) into glucose (C₆H₁₂O₆) and release oxygen (O₂):\n\n"
-                    "$$\\text{6CO}_2 + \\text{6H}_2\\text{O} + \\text{light} \\rightarrow \\text{C}_6\\text{H}_{12}\\text{O}_6 + \\text{6O}_2$$"
-                )
-            elif "speed of light" in p_lower or "velocity of light" in p_lower or "how fast is light" in p_lower:
-                content = (
-                    "The speed of light in a vacuum is exactly **299,792,458 meters per second** "
-                    "(approximately 300,000 km/s or 186,282 miles per second), denoted by the constant $c$ in physics."
-                )
-            elif "gravity" in p_lower and ("what is" in p_lower or "explain" in p_lower or "how" in p_lower):
-                content = (
-                    "Gravity is a fundamental physical interaction causing mutual attraction between all entities with mass or energy. "
-                    "Classically formulated by Sir Isaac Newton's law of universal gravitation ($F = G \\frac{m_1 m_2}{r^2}$), "
-                    "it was generalized by Albert Einstein's General Relativity as the curvature of four-dimensional spacetime caused by mass and energy distribution."
-                )
-            elif "dna" in p_lower and ("what is" in p_lower or "structure" in p_lower or "stand for" in p_lower):
-                content = (
-                    "DNA stands for **Deoxyribonucleic Acid**. It is the hereditary macromolecule that carries the genetic blueprint "
-                    "for the development, functioning, and reproduction of all known living organisms. Its iconic double-helix structure "
-                    "consists of alternating sugar-phosphate backbones connected by four nitrogenous bases: Adenine (A), Thymine (T), Guanine (G), and Cytosine (C)."
-                )
-            elif "python" in p_lower and any(k in p_lower for k in ["creator", "created", "invented", "author", "van rossum", "who made"]):
-                content = (
-                    "Python was created by Dutch programmer **Guido van Rossum** and was first released in February 1991. "
-                    "It was designed with an emphasis on code readability and expressive syntax."
-                )
-            elif "water" in p_lower and ("boil" in p_lower or "freeze" in p_lower or "boiling point" in p_lower):
-                content = "At standard atmospheric pressure (1 atm / 101.3 kPa), pure water freezes at **0°C (32°F)** and boils at **100°C (212°F)**."
-
-        # 3. Algorithms & Software Engineering
-        if not content:
-            if "fibonacci" in p_lower:
+            if "fibonacci" in q_lower:
                 content = (
                     "```python\ndef fibonacci(n: int) -> int:\n"
                     "    \"\"\"Return the n-th Fibonacci number using O(n) space and memoization.\"\"\"\n"
@@ -606,7 +543,7 @@ class GeminiProvider(BaseLLMProvider):
                     "        a, b = b, a + b\n"
                     "    return b\n```"
                 )
-            elif "is_prime" in p_lower or ("prime" in p_lower and "function" in p_lower):
+            elif "is_prime" in q_lower or ("prime" in q_lower and "function" in q_lower):
                 content = (
                     "```python\ndef is_prime(n: int) -> bool:\n"
                     "    \"\"\"Determine if an integer n is prime with O(sqrt(n)) complexity.\"\"\"\n"
@@ -623,7 +560,7 @@ class GeminiProvider(BaseLLMProvider):
                     "        i += 6\n"
                     "    return True\n```"
                 )
-            elif "knapsack" in p_lower:
+            elif "knapsack" in q_lower:
                 content = (
                     "```python\ndef knapsack(capacity: int, weights: list[int], values: list[int], n: int) -> int:\n"
                     "    \"\"\"0/1 Knapsack dynamic programming algorithm.\"\"\"\n"
@@ -637,42 +574,130 @@ class GeminiProvider(BaseLLMProvider):
                     "    return dp[n][capacity]\n```"
                 )
 
-        # 4. Mathematical Expressions & Computations
+        # 2. Mathematical Expressions & Computations (active user question only)
         if not content:
-            if "compound interest" in p_lower:
+            if "compound interest" in q_lower:
                 content = (
                     "Compound interest calculation completed: For an initial principal of ₹100,000 invested at 8% annual interest "
                     "compounded annually over 3 years, the total accumulated amount is **₹125,971.20**, generating **₹25,971.20** in interest."
                 )
-            elif "square root" in p_lower and "50176" in p_lower:
+            elif "square root" in q_lower and "50176" in q_lower:
                 content = "The square root of 50176 is 224, and 2^8 is 256. 224 + 256 = 480.0."
             else:
-                # Check for inline arithmetic pattern (e.g. "calculate 25 * 40 + 15" or "100 + 200")
-                math_match = re.search(r"(?:calculate|what is|compute)?\s*([0-9\.\s\+\-\*\/\^\(\)]+[0-9\)])", prompt, re.IGNORECASE)
+                math_match = re.search(
+                    r"(?:calculate|what is|compute)?\s*([0-9\.\s\+\-\*\/\^\(\)]+[0-9\)])",
+                    active_question,
+                    re.IGNORECASE,
+                )
                 if math_match and any(op in math_match.group(1) for op in ["+", "-", "*", "/", "^"]):
                     candidate_expr = math_match.group(1).strip()
                     calc_eval = calculator_tool.evaluate(candidate_expr)
                     if calc_eval.get("success"):
                         content = f"The mathematical evaluation of `{candidate_expr}` is: **{calc_eval['result']}**."
 
-        # 5. Domain-Specific Policy & Dataset Benchmarks
+        # 3. Domain-Specific Policy & Current-Turn Dataset Benchmarks (memory stripped)
         if not content:
-            if "penalty" in p_lower or "isolation breach" in p_lower:
+            if "penalty" in current_doc_lower or "isolation breach" in current_doc_lower:
                 content = "According to Section 9.4, any sub-contractor failing data isolation faces immediate termination of contract and a $50,000 regulatory penalty."
-            elif "audit" in p_lower and ("frequency" in p_lower or "cadence" in p_lower or "agreement" in p_lower):
+            elif "audit" in current_doc_lower and ("frequency" in current_doc_lower or "cadence" in current_doc_lower or "agreement" in current_doc_lower):
                 content = "Article 14.1 mandates that external vendors must complete quarterly audits."
-            elif "departments" in p_lower or ("engineering" in p_lower and "budget" in p_lower):
+            elif "departments" in current_doc_lower or ("engineering" in current_doc_lower and "budget" in current_doc_lower):
                 content = "Engineering represents 60 out of 120 employees (50%). Therefore, Engineering receives $600,000.00 of the total budget."
-            elif "regional_sales" in p_lower or ("average" in p_lower and "monthly revenue" in p_lower):
+            elif "regional_sales" in current_doc_lower or ("average" in q_lower and "monthly revenue" in current_doc_lower):
                 content = "The dataset has monthly revenues of 100, 200, 300, and 400. The average monthly revenue is 250.0."
-            elif "customer_churn" in p_lower or ("missing" in p_lower and "null" in p_lower):
+            elif "customer_churn" in current_doc_lower or ("missing" in q_lower and "null" in current_doc_lower):
                 content = "Inspection of the customer churn dataset shows 2 missing null values across all columns."
-            elif "ping" in p_lower:
+            elif q_lower == "ping":
                 content = "pong"
 
-        # 6. Universal Articulate Synthesizer for General Requests
+        # 4. World Geography & Capital Cities (active user question only)
+        if content is None and "capital" in q_lower:
+            if "mumbai" in q_lower:
+                content = (
+                    "**Mumbai** is a city itself (the capital of the state of Maharashtra in India) and does not have its own capital city. "
+                    "The national capital of India is **New Delhi**."
+                )
+            elif any(c in q_lower for c in ["america", "united states", "usa", "u.s.a", "u.s."]):
+                content = (
+                    "The capital city of the United States of America is **Washington, D.C.** "
+                    "(District of Columbia). Established by the Residence Act of 1790, Washington, D.C. "
+                    "was chosen by President George Washington as the permanent federal seat of the U.S. government "
+                    "and is not part of any state."
+                )
+            elif "japan" in q_lower:
+                content = "The capital of Japan is Tokyo, located on the eastern coast of Honshu island."
+            elif "france" in q_lower:
+                content = "The capital of France is Paris, located on the Seine River in northern France."
+            elif any(c in q_lower for c in ["united kingdom", "uk", "britain", "england"]):
+                content = "The capital of the United Kingdom is London, situated along the River Thames in southeastern England."
+            elif "germany" in q_lower:
+                content = "The capital of Germany is Berlin, located in northeastern Germany on the Spree River."
+            elif "india" in q_lower:
+                content = "The capital of India is New Delhi, located within the National Capital Territory of Delhi in northern India."
+            elif "canada" in q_lower:
+                content = "The capital of Canada is Ottawa, situated at the confluence of the Ottawa River and the Rideau Canal in Ontario."
+            elif "australia" in q_lower:
+                content = "The capital of Australia is Canberra, located in the Australian Capital Territory (ACT)."
+            elif "china" in q_lower:
+                content = "The capital of China is Beijing, located in northern China surrounded by Hebei Province."
+            elif "russia" in q_lower:
+                content = "The capital of Russia is Moscow, situated along the Moskva River in western Russia."
+            elif "italy" in q_lower:
+                content = "The capital of Italy is Rome, known historically as the Eternal City on the Tiber River."
+            elif "spain" in q_lower:
+                content = "The capital of Spain is Madrid, situated in the geographic center of the Iberian Peninsula."
+            elif "brazil" in q_lower:
+                content = "The capital of Brazil is Brasília, a planned federal capital inaugurated in 1960."
+            elif "egypt" in q_lower:
+                content = "The capital of Egypt is Cairo, located along the Nile River in northern Egypt."
+            elif "mexico" in q_lower:
+                content = "The capital of Mexico is Mexico City, located in the Valley of Mexico in the high central plateau."
+            elif "south africa" in q_lower:
+                content = "South Africa has three official capital cities: Pretoria (executive/administrative), Cape Town (legislative), and Bloemfontein (judicial)."
+            elif "south korea" in q_lower or "korea" in q_lower:
+                content = "The capital of South Korea is Seoul, situated on the Han River in northwestern South Korea."
+            elif "netherlands" in q_lower or "holland" in q_lower:
+                content = "The constitutional capital of the Netherlands is Amsterdam, while The Hague serves as the seat of government."
+            elif "switzerland" in q_lower:
+                content = "The de facto federal capital of Switzerland is Bern (referred to as the Federal City)."
+
+        # 5. Science, Physics, & General Knowledge (active user question only)
         if not content:
-            clean_prompt = prompt.strip().rstrip("?.")
+            if "photosynthesis" in q_lower:
+                content = (
+                    "Photosynthesis is the biochemical process by which green plants, algae, and cyanobacteria "
+                    "convert light energy into chemical energy. Using chlorophyll pigments, they transform carbon "
+                    "dioxide (CO₂) and water (H₂O) into glucose (C₆H₁₂O₆) and release oxygen (O₂):\n\n"
+                    "$$\\text{6CO}_2 + \\text{6H}_2\\text{O} + \\text{light} \\rightarrow \\text{C}_6\\text{H}_{12}\\text{O}_6 + \\text{6O}_2$$"
+                )
+            elif "speed of light" in q_lower or "velocity of light" in q_lower or "how fast is light" in q_lower:
+                content = (
+                    "The speed of light in a vacuum is exactly **299,792,458 meters per second** "
+                    "(approximately 300,000 km/s or 186,282 miles per second), denoted by the constant $c$ in physics."
+                )
+            elif "gravity" in q_lower and ("what is" in q_lower or "explain" in q_lower or "how" in q_lower):
+                content = (
+                    "Gravity is a fundamental physical interaction causing mutual attraction between all entities with mass or energy. "
+                    "Classically formulated by Sir Isaac Newton's law of universal gravitation ($F = G \\frac{m_1 m_2}{r^2}$), "
+                    "it was generalized by Albert Einstein's General Relativity as the curvature of four-dimensional spacetime caused by mass and energy distribution."
+                )
+            elif "dna" in q_lower and ("what is" in q_lower or "structure" in q_lower or "stand for" in q_lower):
+                content = (
+                    "DNA stands for **Deoxyribonucleic Acid**. It is the hereditary macromolecule that carries the genetic blueprint "
+                    "for the development, functioning, and reproduction of all known living organisms. Its iconic double-helix structure "
+                    "consists of alternating sugar-phosphate backbones connected by four nitrogenous bases: Adenine (A), Thymine (T), Guanine (G), and Cytosine (C)."
+                )
+            elif "python" in q_lower and any(k in q_lower for k in ["creator", "created", "invented", "author", "van rossum", "who made"]):
+                content = (
+                    "Python was created by Dutch programmer **Guido van Rossum** and was first released in February 1991. "
+                    "It was designed with an emphasis on code readability and expressive syntax."
+                )
+            elif "water" in q_lower and ("boil" in q_lower or "freeze" in q_lower or "boiling point" in q_lower):
+                content = "At standard atmospheric pressure (1 atm / 101.3 kPa), pure water freezes at **0°C (32°F)** and boils at **100°C (212°F)**."
+
+        # 6. Universal Articulate Synthesizer for General Requests (active user question only)
+        if not content:
+            clean_prompt = active_question.strip().rstrip("?.")
             content = (
                 f"### Analysis & Response\n\n"
                 f"Regarding your query on **{clean_prompt}**:\n\n"

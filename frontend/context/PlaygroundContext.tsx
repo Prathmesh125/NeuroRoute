@@ -7,6 +7,7 @@ import {
   fetchExecutionDetails,
   fetchWorkspaceDocuments,
   fetchGovernanceSettings,
+  fetchSystemStatus,
   verifyExecutions,
   ExecutionResponse,
   WorkspaceDocumentItem,
@@ -78,6 +79,7 @@ interface PlaygroundContextValue {
   setMaxLatency: React.Dispatch<React.SetStateAction<number>>;
   blockNotice: string | null;
   setBlockNotice: React.Dispatch<React.SetStateAction<string | null>>;
+  geminiGeoBlocked: boolean;
   bypassCache: boolean;
   setBypassCache: React.Dispatch<React.SetStateAction<boolean>>;
   consensusMode: boolean;
@@ -114,6 +116,7 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
   const [maxCost, setMaxCost] = useState(0.10);
   const [maxLatency, setMaxLatency] = useState(30);
   const [blockNotice, setBlockNotice] = useState<string | null>(null);
+  const [geminiGeoBlocked, setGeminiGeoBlocked] = useState<boolean>(false);
   const [bypassCache, setBypassCache] = useState<boolean>(false);
   const [consensusMode, setConsensusMode] = useState<boolean>(false);
   const [useWorkspaceDocs, setUseWorkspaceDocs] = useState<boolean>(false);
@@ -135,12 +138,26 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
 
   const syncGovernanceLimits = useCallback(async () => {
     try {
-      const gov = await fetchGovernanceSettings();
+      const [gov, sysStatus] = await Promise.all([
+        fetchGovernanceSettings().catch(() => null),
+        fetchSystemStatus().catch(() => null),
+      ]);
       if (gov?.max_cost_per_request_usd) {
         setMaxCost(gov.max_cost_per_request_usd);
       }
       if (gov?.execution_timeout_sec) {
         setMaxLatency(gov.execution_timeout_sec);
+      }
+      if (sysStatus?.circuit_breakers) {
+        const isGeoBlocked = Object.entries(sysStatus.circuit_breakers).some(([mid, cb]) => {
+          if (!mid.toLowerCase().includes("gemini")) return false;
+          const reason = String(cb?.open_reason || "").toLowerCase();
+          return (
+            cb?.circuit_state === "OPEN" &&
+            (reason.includes("failed_precondition") || reason.includes("geo-blocked") || reason.includes("location is not supported"))
+          );
+        });
+        setGeminiGeoBlocked(isGeoBlocked);
       }
     } catch {
       // Backend might be warming up
@@ -220,6 +237,9 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
               final_answer: details.final_result,
               termination_reason: details.termination_reason,
               provider_mode: details.provider_mode,
+              fallback_triggered: Boolean(details.fallback_triggered),
+              intended_model: details.intended_model ?? null,
+              fallback_reason: details.fallback_reason ?? null,
               redaction_telemetry: details.redaction_telemetry,
               persisted: true,
               execution_graph: { nodes: [], edges: [] },
@@ -268,8 +288,8 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
     }
   }, [refreshWorkspaceDocs, syncGovernanceLimits, reconcileLocalHistory]);
 
-  useSyncSubscription(["settings:updated", "kb:updated"], (topic) => {
-    if (!topic || topic === "settings:updated") {
+  useSyncSubscription(["settings:updated", "kb:updated", "breaker:reset"], (topic) => {
+    if (!topic || topic === "settings:updated" || topic === "breaker:reset") {
       syncGovernanceLimits();
     }
     if (!topic || topic === "kb:updated") {
@@ -475,6 +495,16 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
         setActiveExecId(response.execution_id || response.request_id);
         setAnimatingStage(4);
 
+        const diagBlob = `${response.fallback_reason || ""} ${response.auth_notice || ""} ${response.final_answer || ""}`;
+        if (diagBlob.includes("FAILED_PRECONDITION") || diagBlob.toLowerCase().includes("location is not supported")) {
+          setGeminiGeoBlocked(true);
+        } else if (
+          (response.provider_mode === "live_gemini" || response.provider_mode === "live") &&
+          !response.fallback_triggered
+        ) {
+          setGeminiGeoBlocked(false);
+        }
+
         const comps = response.selected_components || [];
         const hasTools = comps.some((c) =>
           ["calculator", "sandbox", "ast", "csv", "python", "rag", "vision", "audio"].some((t) =>
@@ -649,6 +679,7 @@ export function PlaygroundProvider({ children }: { children: React.ReactNode }) 
         setMaxLatency,
         blockNotice,
         setBlockNotice,
+        geminiGeoBlocked,
         bypassCache,
         setBypassCache,
         consensusMode,

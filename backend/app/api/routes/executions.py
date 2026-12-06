@@ -146,6 +146,7 @@ async def get_execution(execution_id: str, db: AsyncSession = Depends(get_db)):
     confidence_info = {}
     verification_info = {}
     escalation_info = {}
+    fallback_info = {}
     security_firewall_info = None
 
     for ev in execution.events:
@@ -157,6 +158,8 @@ async def get_execution(execution_id: str, db: AsyncSession = Depends(get_db)):
             routing_info = payload
         elif etype == "MODEL_COMPLETED":
             model_calls.append(payload)
+        elif etype == "MODEL_FALLBACK":
+            fallback_info = payload
         elif etype == "TOOL_COMPLETED":
             tool_calls.append(payload)
         elif etype == "CONFIDENCE_EVALUATED":
@@ -293,6 +296,9 @@ async def get_execution(execution_id: str, db: AsyncSession = Depends(get_db)):
         "final_result": execution.final_answer,
         "termination_reason": execution.termination_reason or "QUALITY_THRESHOLD_MET",
         "redaction_telemetry": security_firewall_info,
+        "fallback_triggered": bool(fallback_info),
+        "intended_model": fallback_info.get("intended_model"),
+        "fallback_reason": fallback_info.get("reason"),
         "status": execution.status,
         "completed_at": execution.completed_at.isoformat() if execution.completed_at else None,
     }

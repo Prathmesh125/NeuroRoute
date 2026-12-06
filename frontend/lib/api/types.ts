@@ -99,6 +99,9 @@ export interface ExecutionTrace15 {
   final_result: string | null;
   termination_reason: string;
   redaction_telemetry?: RedactionTelemetry | null;
+  fallback_triggered?: boolean;
+  intended_model?: string | null;
+  fallback_reason?: string | null;
   status: string;
   completed_at: string | null;
 }

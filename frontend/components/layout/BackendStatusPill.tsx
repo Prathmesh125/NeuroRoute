@@ -72,7 +72,7 @@ export function BackendStatusPill() {
         role="status"
         aria-live="polite"
         title="Backend is active and responding to health checks"
-        className="h-9 px-3 rounded-full bg-emerald-500/[0.06] dark:bg-emerald-500/[0.10] border border-emerald-500/30 inline-flex items-center gap-2 text-xs font-medium text-nr-ink shadow-sm shrink-0 transition-all"
+        className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-emerald-500/[0.06] dark:bg-emerald-500/[0.10] border border-emerald-500/30 inline-flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-nr-ink shadow-sm shrink-0 transition-all"
       >
         <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -92,7 +92,7 @@ export function BackendStatusPill() {
         role="status"
         aria-live="polite"
         title="Waking up backend service via GET /api/v1/health..."
-        className="h-9 px-3 rounded-full bg-nr-surface border border-[#ff7a00]/40 inline-flex items-center gap-2 text-xs font-medium text-nr-ink shadow-sm shrink-0 transition-all"
+        className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-nr-surface border border-[#ff7a00]/40 inline-flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-nr-ink shadow-sm shrink-0 transition-all"
       >
         <Loader2
           className="w-3.5 h-3.5 text-[#ff7a00] animate-spin shrink-0"
@@ -110,7 +110,7 @@ export function BackendStatusPill() {
         role="status"
         aria-live="polite"
         title="Backend is sleeping or unreachable. Click Activate to wake it up."
-        className="h-9 pl-3 pr-1.5 rounded-full bg-nr-surface border border-nr-border inline-flex items-center gap-2 text-xs font-medium shadow-sm shrink-0 transition-all"
+        className="h-8 sm:h-9 pl-2.5 sm:pl-3 pr-1 sm:pr-1.5 rounded-full bg-nr-surface border border-nr-border inline-flex items-center gap-1.5 sm:gap-2 text-xs font-medium shadow-sm shrink-0 transition-all"
       >
         <span
           aria-hidden="true"
@@ -135,7 +135,7 @@ export function BackendStatusPill() {
       role="status"
       aria-live="polite"
       title="Checking backend status..."
-      className="h-9 px-3 rounded-full bg-nr-surface border border-nr-border inline-flex items-center gap-2 text-xs font-medium text-nr-muted shadow-sm shrink-0"
+      className="h-8 sm:h-9 px-2.5 sm:px-3 rounded-full bg-nr-surface border border-nr-border inline-flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-nr-muted shadow-sm shrink-0"
     >
       <span
         aria-hidden="true"

@@ -168,7 +168,7 @@ export default function AnalyticsPage() {
       )}
 
       {/* Top 4 KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {/* Total Inferences */}
         <div className="rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl relative overflow-hidden group hover:border-[#ff7a00]/40 transition-all">
           <div className="flex items-center justify-between text-nr-muted">

@@ -306,7 +306,7 @@ function ExecutionGraphContent() {
           <div className="relative">
             <button
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-              className="flex items-center gap-2 text-xs font-mono bg-nr-surface hover:bg-nr-subtle text-nr-ink px-3.5 py-2.5 rounded-2xl border border-nr-border shadow-sm transition-all min-w-[260px] max-w-[340px] justify-between"
+              className="flex items-center gap-2 text-xs font-mono bg-nr-surface hover:bg-nr-subtle text-nr-ink px-3.5 py-2.5 rounded-2xl border border-nr-border shadow-sm transition-all w-full sm:w-auto sm:min-w-[260px] sm:max-w-[340px] justify-between"
             >
               <div className="flex items-center gap-2 truncate">
                 <Database className="w-3.5 h-3.5 text-[#ff7a00] shrink-0" />
@@ -554,7 +554,7 @@ function ExecutionGraphContent() {
       )}
 
       {/* Main Canvas Area */}
-      <div className="relative w-full h-[640px] rounded-3xl bg-nr-subtle border border-nr-border overflow-hidden shadow-md dark:shadow-2xl">
+      <div className="relative w-full h-[440px] sm:h-[640px] rounded-3xl bg-nr-subtle border border-nr-border overflow-hidden shadow-md dark:shadow-2xl">
         {isLoading && (
           <div className="absolute inset-0 bg-nr-canvas/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-3">
             <RefreshCw className="w-8 h-8 text-[#ff7a00] animate-spin" />

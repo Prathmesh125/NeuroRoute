@@ -41,12 +41,12 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
   };
 
   return (
-    <header className="h-20 bg-white/90 dark:bg-[#101115]/90 backdrop-blur-md border-b border-nr-subtle px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 select-none transition-colors duration-200">
+    <header className="h-14 sm:h-20 bg-white/90 dark:bg-[#101115]/90 backdrop-blur-md border-b border-nr-subtle px-3 sm:px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 select-none transition-colors duration-200">
       {/* Left: Mobile Menu + Mobile Logo */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 rounded-xl text-nr-muted hover:text-nr-ink hover:bg-nr-subtle transition-colors"
+          className="lg:hidden p-1.5 sm:p-2 rounded-xl text-nr-muted hover:text-nr-ink hover:bg-nr-subtle transition-colors"
           aria-label="Open navigation menu"
         >
           <Menu className="w-5 h-5" />
@@ -56,15 +56,15 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
           <Image
             src="/logo.png"
             alt="NeuroRoute Logo"
-            width={28}
-            height={26}
-            className="w-7 h-7 object-contain drop-shadow-[0_2px_8px_rgba(255,122,0,0.4)]"
+            width={26}
+            height={24}
+            className="w-6 h-6 sm:w-7 sm:h-7 object-contain drop-shadow-[0_2px_8px_rgba(255,122,0,0.4)]"
           />
         </Link>
       </div>
 
       {/* Right: Backend Status + How Routing Works Toggle + Theme Toggle + User Profile Pill */}
-      <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-3.5 shrink-0">
         <BackendStatusPill />
         <button
           type="button"
@@ -80,19 +80,18 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
               ? "Click to close How Routing Works and return"
               : "Understand how NeuroRoute scores queries, chooses models, and verifies outputs"
           }
-          className={`h-9 px-3 sm:px-3.5 rounded-full border inline-flex items-center gap-1.5 sm:gap-2 text-xs font-semibold shadow-sm transition-all cursor-pointer shrink-0 ${
+          className={`h-8 w-8 sm:h-9 sm:w-auto sm:px-3.5 rounded-full border inline-flex items-center justify-center sm:gap-2 text-xs font-semibold shadow-sm transition-all cursor-pointer shrink-0 ${
             isGuideOpen
               ? "bg-[#ff7a00]/12 dark:bg-[#ff7a00]/15 border-[#ff7a00]/65 text-nr-ink"
               : "bg-nr-surface hover:bg-nr-subtle border-nr-border hover:border-[#ff7a00]/60 text-nr-secondary hover:text-nr-ink"
           }`}
         >
           <Info className="w-3.5 h-3.5 text-[#ff7a00] shrink-0" />
-          <span className="sm:hidden">Routing</span>
           <span className="hidden sm:inline whitespace-nowrap">How Routing Works</span>
           {isGuideOpen && (
             <span
               aria-hidden="true"
-              className="w-1.5 h-1.5 rounded-full bg-[#ff7a00] shadow-[0_0_6px_#ff7a00] shrink-0"
+              className="hidden sm:inline-block w-1.5 h-1.5 rounded-full bg-[#ff7a00] shadow-[0_0_6px_#ff7a00] shrink-0"
             />
           )}
         </button>
@@ -102,7 +101,7 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
           onClick={toggleTheme}
           aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-          className="w-9 h-9 rounded-full bg-nr-surface border border-nr-border hover:border-[#ff7a00]/60 text-nr-secondary hover:text-nr-ink flex items-center justify-center shadow-sm transition-all cursor-pointer shrink-0"
+          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-nr-surface border border-nr-border hover:border-[#ff7a00]/60 text-nr-secondary hover:text-nr-ink flex items-center justify-center shadow-sm transition-all cursor-pointer shrink-0"
         >
           {mounted ? (
             isDark ? (
@@ -116,7 +115,7 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#ff6b00] to-[#ffb800] p-[2px] flex-shrink-0 shadow-md">
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-tr from-[#ff6b00] to-[#ffb800] p-[2px] flex-shrink-0 shadow-md">
             <div className="w-full h-full rounded-full bg-nr-surface flex items-center justify-center p-1.5 overflow-hidden">
               <Image
                 src="/logo.png"

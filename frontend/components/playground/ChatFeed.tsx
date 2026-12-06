@@ -53,17 +53,17 @@ export function ChatFeed({
   return (
     <div
       ref={chatContainerRef}
-      className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 font-sans text-sm"
+      className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3.5 sm:space-y-4 font-sans text-sm"
     >
       {messages.map((msg) => (
         <div
           key={msg.id}
-          className={`flex items-start gap-3 ${
+          className={`flex items-start gap-2.5 sm:gap-3 ${
             msg.role === "user" ? "justify-end" : "justify-start"
           }`}
         >
           {msg.role === "assistant" && (
-            <div className="w-8 h-8 rounded-xl bg-nr-subtle dark:bg-gradient-to-br dark:from-[#1c1d24] dark:to-[#121317] border border-nr-strongBorder flex items-center justify-center shrink-0 mt-0.5 shadow-sm dark:shadow-md p-1.5">
+            <div className="hidden sm:flex w-8 h-8 rounded-xl bg-nr-subtle dark:bg-gradient-to-br dark:from-[#1c1d24] dark:to-[#121317] border border-nr-strongBorder items-center justify-center shrink-0 mt-0.5 shadow-sm dark:shadow-md p-1.5">
               <Image
                 src="/logo.png"
                 alt="NeuroRoute Logo"
@@ -75,10 +75,10 @@ export function ChatFeed({
           )}
 
           <div
-            className={`group relative rounded-2xl p-4 leading-relaxed transition-all ${
+            className={`group relative min-w-0 overflow-hidden rounded-2xl p-3 sm:p-4 leading-relaxed transition-all ${
               isFlowCollapsed
-                ? "max-w-[92%] sm:max-w-[88%]"
-                : "max-w-[85%] sm:max-w-[80%]"
+                ? "max-w-[96%] sm:max-w-[88%]"
+                : "max-w-[96%] sm:max-w-[80%]"
             } ${
               msg.role === "user"
                 ? "bg-nr-user border border-nr-strongBorder text-nr-ink rounded-tr-sm shadow-sm dark:shadow-md"

@@ -576,8 +576,8 @@ export function ComposerPill({
             </div>
           </div>
         ) : (
-          <div className="flex items-end gap-1.5 px-2.5 py-2 min-h-[54px]">
-            <div ref={plusMenuRef} className="relative shrink-0 self-center">
+          <div className="flex flex-wrap sm:flex-nowrap items-end gap-x-1.5 gap-y-1 px-3 sm:px-2.5 py-2 min-h-[54px]">
+            <div ref={plusMenuRef} className="order-2 sm:order-1 relative shrink-0 self-center">
               <button
                 type="button"
                 disabled={loading}
@@ -621,7 +621,7 @@ export function ComposerPill({
               )}
             </div>
 
-            <div className="flex-1 min-w-0 self-center">
+            <div className="order-1 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0 self-center">
               <textarea
                 ref={textareaRef}
                 value={prompt}
@@ -643,7 +643,7 @@ export function ComposerPill({
               />
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0 self-center">
+            <div className="order-3 ml-auto sm:ml-0 flex items-center gap-1.5 shrink-0 self-center">
               <div ref={providerMenuRef} className="relative">
                 <button
                   type="button"

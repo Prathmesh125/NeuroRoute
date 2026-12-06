@@ -75,6 +75,15 @@ body {
   background: var(--border-strong);
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* React Flow Light & Dark Canvas overrides */
 .react-flow__background {
   background: #faf8f4 !important;

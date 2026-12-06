@@ -239,7 +239,7 @@ export default function ModelsToolsPage() {
       )}
 
       {/* Provider Connectivity & System Status Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {/* Google Gemini Status */}
         <div className="p-3.5 rounded-2xl bg-nr-surface border border-nr-border flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-3">

@@ -412,7 +412,7 @@ export default function BenchmarksPage() {
       )}
 
       {/* 4-Card Honest KPI Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {/* KPI 1: Quality Parity */}
         <div className="rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2">

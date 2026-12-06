@@ -211,7 +211,7 @@ export default function OverviewPage() {
       )}
 
       {/* Row 1: Quantro-Style 4 KPI Cards (100% DB Grounded) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
         {/* Card 1: Total Inferences */}
         <div className="relative rounded-3xl bg-nr-surface border border-nr-border p-5 shadow-md dark:shadow-2xl flex flex-col justify-between overflow-hidden group hover:border-[#ff7a00]/40 transition-colors">
           <div className="flex items-center justify-between">

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
+import { MobileBottomNav } from "./MobileBottomNav";
 import { PlaygroundProvider } from "@/context/PlaygroundContext";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -36,11 +37,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main Body Area */}
       <div className="flex-1 flex flex-col min-w-0">
         <Header onMenuClick={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 p-6 lg:p-8 bg-nr-canvas overflow-y-auto transition-colors duration-200">
-          <div className="max-w-7xl mx-auto space-y-8">
+        <main className="flex-1 px-3.5 pt-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 bg-nr-canvas overflow-y-auto transition-colors duration-200">
+          <div className="max-w-7xl mx-auto space-y-5 sm:space-y-8">
             {children}
           </div>
         </main>
+        <MobileBottomNav
+          isMoreOpen={mobileMenuOpen}
+          onOpenMore={() => setMobileMenuOpen(true)}
+        />
       </div>
     </div>
     </PlaygroundProvider>

@@ -166,7 +166,7 @@ export default function PlaygroundPage() {
 
       <div className="flex flex-col lg:flex-row lg:items-start gap-6 lg:gap-0 relative">
         <div className="w-full lg:flex-1 min-w-0 space-y-4 transition-all duration-300 ease-in-out relative">
-          <div className="rounded-3xl bg-nr-surface border border-nr-subtleBorder flex flex-col h-[640px] sm:h-[670px] xl:h-[700px] shadow-md dark:shadow-2xl relative">
+          <div className="rounded-2xl sm:rounded-3xl bg-nr-surface border border-nr-subtleBorder flex flex-col h-[calc(100dvh-14.5rem)] min-h-[470px] max-h-[650px] sm:h-[670px] sm:max-h-none xl:h-[700px] shadow-md dark:shadow-2xl relative">
             {isFlowCollapsed && (
               <button
                 type="button"
@@ -188,15 +188,19 @@ export default function PlaygroundPage() {
               </button>
             )}
 
-            <div className="px-5 py-2.5 border-b border-nr-border flex flex-wrap items-center justify-between gap-2 bg-nr-subtle/80 dark:bg-[#121318]/80 backdrop-blur-sm shrink-0 rounded-t-3xl">
+            <div className="px-3 sm:px-5 py-2 sm:py-2.5 border-b border-nr-border flex flex-wrap items-center justify-between gap-2 bg-nr-subtle/80 dark:bg-[#121318]/80 backdrop-blur-sm shrink-0 rounded-t-2xl sm:rounded-t-3xl">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[11px] font-bold text-nr-muted tracking-wide">
-                  Active Session ({messages.length} {messages.length === 1 ? "message" : "messages"})
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                <span className="text-[11px] font-bold text-nr-muted tracking-wide whitespace-nowrap">
+                  Active Session ({messages.length}{" "}
+                  <span className="hidden sm:inline">
+                    {messages.length === 1 ? "message" : "messages"}
+                  </span>
+                  <span className="sm:hidden">msgs</span>)
                 </span>
                 {(result?.memory_turn_count || messages.length > 2) && (
                   <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full border whitespace-nowrap ${
                       result?.memory_compacted
                         ? "bg-purple-500/10 dark:bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30"
                         : "bg-nr-surface text-nr-muted border-nr-border"
@@ -209,19 +213,22 @@ export default function PlaygroundPage() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
                 <button
                   type="button"
                   onClick={() => setUseWorkspaceDocs((prev) => !prev)}
                   title="Toggle persistent pgvector Workspace Knowledge Base grounding for queries"
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     useWorkspaceDocs
                       ? "bg-[#ff7a00]/15 dark:bg-[#ff7a00]/20 text-nr-accent dark:text-[#ffb066] border-[#ff7a00]/50 shadow-[0_0_12px_rgba(255,122,0,0.16)]"
                       : "bg-nr-surface text-nr-muted border-nr-border hover:text-nr-ink hover:border-nr-strongBorder"
                   }`}
                 >
-                  <Database className="w-3 h-3" />
-                  <span>Ground KB: {workspaceDocs.filter((d) => d.enabled).length} docs</span>
+                  <Database className="w-3 h-3 shrink-0" />
+                  <span className="sm:hidden">KB: {workspaceDocs.filter((d) => d.enabled).length}</span>
+                  <span className="hidden sm:inline">
+                    Ground KB: {workspaceDocs.filter((d) => d.enabled).length} docs
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -229,20 +236,21 @@ export default function PlaygroundPage() {
                     refreshWorkspaceDocs();
                     setShowWorkspaceKbModal(true);
                   }}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-nr-surface text-nr-secondary border border-nr-border hover:text-nr-ink hover:border-[#ff7a00]/40 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-nr-surface text-nr-secondary border border-nr-border hover:text-nr-ink hover:border-[#ff7a00]/40 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="Manage persistent Workspace Knowledge Base files"
                 >
-                  <BookOpen className="w-3 h-3 text-[#ff7a00]" />
-                  <span>Manage KB</span>
+                  <BookOpen className="w-3 h-3 text-[#ff7a00] shrink-0" />
+                  <span className="sm:hidden">KB</span>
+                  <span className="hidden sm:inline">Manage KB</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={toggleExecutionFlow}
-                  className="lg:hidden flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-nr-surface text-nr-secondary border border-nr-border hover:text-nr-ink hover:border-[#ff7a00]/40 transition-colors cursor-pointer"
+                  className="lg:hidden flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-nr-surface text-nr-secondary border border-nr-border hover:text-nr-ink hover:border-[#ff7a00]/40 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title={isFlowCollapsed ? "Show Execution Flow" : "Hide Execution Flow"}
                 >
-                  <Workflow className="w-3 h-3 text-[#ff7a00]" />
+                  <Workflow className="w-3 h-3 text-[#ff7a00] shrink-0" />
                   <span>{isFlowCollapsed ? "Show Flow" : "Hide Flow"}</span>
                 </button>
 
@@ -251,11 +259,12 @@ export default function PlaygroundPage() {
                     type="button"
                     onClick={handleClearChat}
                     disabled={loading}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-nr-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-nr-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                     title={loading ? "Stop current execution before clearing chat" : "Clear conversation and reset session"}
                   >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>Clear Chat</span>
+                    <RotateCcw className="w-3 h-3 shrink-0" />
+                    <span className="sm:hidden">Clear</span>
+                    <span className="hidden sm:inline">Clear Chat</span>
                   </button>
                 )}
               </div>
@@ -320,13 +329,13 @@ export default function PlaygroundPage() {
                 <ArrowRight className="w-3 h-3" />
               </Link>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 pb-1">
               {examplePrompts.map((ex) => (
                 <button
                   key={ex.label}
                   disabled={loading}
                   onClick={() => handleSelectExample(ex)}
-                  className="px-3 py-1.5 rounded-full text-xs font-semibold bg-nr-surface border border-nr-border text-nr-secondary hover:text-nr-ink hover:border-[#ff7a00]/50 hover:bg-nr-subtle transition-all text-left shadow-sm disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="px-3 py-1.5 rounded-full text-xs font-semibold bg-nr-surface border border-nr-border text-nr-secondary hover:text-nr-ink hover:border-[#ff7a00]/50 hover:bg-nr-subtle transition-all text-left shadow-sm disabled:opacity-45 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                   title={loading ? "Stop active execution before switching scenarios" : ex.prompt}
                 >
                   {ex.label}

@@ -284,20 +284,21 @@ export function ChatFeed({
                 <div className="space-y-0.5">
                   <div className="font-bold text-amber-900 dark:text-amber-300">
                     Automatic Failover: {msg.telemetry.intended_model || "gemini-3.6-flash"} →{" "}
-                    {msg.telemetry.selected_components?.find(
-                      (c) => c.includes("gemini") || c.includes("gpt-oss")
-                    ) || "fallback model"}
+                    {msg.telemetry.provider_mode === "autonomous_fallback"
+                      ? "Autonomous Engine"
+                      : msg.telemetry.selected_components?.find(
+                          (c) =>
+                            (c.includes("gemini") || c.includes("gpt-oss")) &&
+                            c !== msg.telemetry?.intended_model
+                        ) ||
+                        msg.telemetry.selected_components?.find(
+                          (c) => c.includes("gemini") || c.includes("gpt-oss")
+                        ) ||
+                        "fallback model"}
                   </div>
                   <div className="text-amber-700 dark:text-amber-200/85">
-                    {msg.telemetry.fallback_reason || msg.telemetry.auth_notice}
+                    {msg.telemetry.auth_notice || msg.telemetry.fallback_reason}
                   </div>
-                  {msg.telemetry.auth_notice &&
-                    msg.telemetry.fallback_reason &&
-                    msg.telemetry.auth_notice !== msg.telemetry.fallback_reason && (
-                      <div className="text-amber-700/90 dark:text-amber-200/75 pt-0.5">
-                        {msg.telemetry.auth_notice}
-                      </div>
-                    )}
                 </div>
               </div>
             ) : msg.telemetry?.auth_notice ? (

@@ -285,15 +285,17 @@ export function generateRationale(
 
   if (result.fallback_triggered) {
     const executedModel =
-      (isGemini ? geminiModel : groqModel) || result.selected_components?.[0] || "fallback model";
+      result.provider_mode === "autonomous_fallback"
+        ? "Autonomous Engine"
+        : (isGemini ? geminiModel : groqModel) || result.selected_components?.[0] || "fallback model";
     return {
       whyChosen: `Router classified Level ${complexity_level} (${task_type || "multimodal"}) and targeted ${
         result.intended_model || "gemini-3.6-flash"
       }, then automatically stepped down to ${executedModel} (${latencyMs}ms) because: ${
-        result.fallback_reason || "primary tier quota/SLA limit triggered failover"
+        result.fallback_reason || result.auth_notice || "primary tier quota/SLA limit triggered failover"
       }.`,
       whyNotOthers: [
-        `Failover Trigger: ${result.fallback_reason || "Primary model unavailable during execution."}`,
+        `Failover Trigger: ${result.fallback_reason || result.auth_notice || "Primary model unavailable during execution."}`,
         `Graceful Step-Down: Preserved tool outputs and execution reliability from ${
           result.intended_model || "gemini-3.6-flash"
         } to ${executedModel} instead of failing the workflow.`,

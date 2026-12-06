@@ -101,6 +101,18 @@ describe("routingUtils", () => {
     const fActive = determineActiveComponents(failoverExec);
     const fRationale = generateRationale(failoverExec, "auto", fActive, getSpecificActiveModels(failoverExec, fActive));
     expect(fRationale.whyChosen).toContain("stepped down to gemini-3.5-flash");
+
+    const autoEngineExec = makeExecution({
+      fallback_triggered: true,
+      intended_model: "gemini-3.5-flash-lite",
+      fallback_reason: "gemini-3.5-flash-lite geo-blocked",
+      selected_components: ["gemini-3.5-flash-lite"],
+      provider_mode: "autonomous_fallback",
+    });
+    const aActive = determineActiveComponents(autoEngineExec);
+    const aRationale = generateRationale(autoEngineExec, "google", aActive, getSpecificActiveModels(autoEngineExec, aActive));
+    expect(aRationale.whyChosen).toContain("stepped down to Autonomous Engine");
+    expect(aRationale.whyNotOthers.join(" ")).toContain("to Autonomous Engine");
   });
 
   it("handles FAILED executions cleanly without attributing active Gemini route", () => {

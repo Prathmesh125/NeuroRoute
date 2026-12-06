@@ -6,6 +6,7 @@ import { Info, Menu, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/context/ThemeContext";
+import { BackendStatusPill } from "@/components/layout/BackendStatusPill";
 import {
   ROUTING_GUIDE_PATH,
   consumeReturnRoute,
@@ -62,8 +63,9 @@ export function Header({ onMenuClick }: { onMenuClick?: () => void }) {
         </Link>
       </div>
 
-      {/* Right: How Routing Works Toggle + Theme Toggle + User Profile Pill */}
+      {/* Right: Backend Status + How Routing Works Toggle + Theme Toggle + User Profile Pill */}
       <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+        <BackendStatusPill />
         <button
           type="button"
           onClick={handleToggleRoutingGuide}
